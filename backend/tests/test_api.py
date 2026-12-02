@@ -2,13 +2,16 @@ import io
 import os
 import tempfile
 
-os.environ["ZOOMGS_DB"] = os.path.join(tempfile.mkdtemp(), "t.db")
+_TMP = tempfile.mkdtemp()
+os.environ["DATABASE_URL"] = "sqlite:///" + os.path.join(_TMP, "t.db").replace("\\", "/")
+os.environ["ZOOMGS_MEDIA"] = os.path.join(_TMP, "media")
 
 import numpy as np
 from fastapi.testclient import TestClient
 from PIL import Image
 
 from app.main import app
+from app.services import runs
 
 client = TestClient(app)
 
@@ -71,3 +74,21 @@ def test_refine_convergence_scales_history_export():
 
 def test_unknown_run():
     assert client.get("/api/runs/nope").status_code == 404
+
+
+def test_rehydrate_after_restart_and_iter_from_storage():
+    s = post_zoom().json()
+    runs._RUNS.clear()                       # simula un reinicio del servidor
+    r = client.get(f"/api/runs/{s['id']}")
+    assert r.status_code == 200 and r.json()["metrics"]["gs"]["mse"] == s["metrics"]["gs"]["mse"]
+    runs._RUNS.clear()
+    assert client.get(f"/api/runs/{s['id']}/iter/{s['iterations']}").status_code == 200
+    runs._RUNS.clear()
+    assert client.post(f"/api/runs/{s['id']}/convergence", json={"tolerances": [1]}).status_code == 200
+
+
+def test_pin_limit_and_unpin():
+    s = post_zoom().json()
+    assert client.post(f"/api/runs/{s['id']}/pin", json={"pinned": True}).status_code == 200
+    assert client.get(f"/api/runs/{s['id']}").json()["pinned"] is True
+    assert client.post(f"/api/runs/{s['id']}/pin", json={"pinned": False}).status_code == 200
