@@ -1,12 +1,14 @@
 """Endpoints REST de la API."""
+from datetime import timedelta
 from pathlib import Path
 from typing import List
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
-from .services import history, runs
+from .services import cleanup, history, persistence, runs
+from .services.storage import get_storage
 
 router = APIRouter(prefix="/api")
 SAMPLES_DIR = Path(__file__).resolve().parents[2] / "imagenes_prueba"
@@ -17,9 +19,11 @@ IMAGE_NAMES = {
 
 def _run(run_id: str) -> runs.Run:
     try:
-        return runs.get(run_id)
+        return persistence.load_run(run_id)
     except KeyError as e:
         raise HTTPException(404, str(e))
+    except persistence.Expired as e:
+        raise HTTPException(410, str(e))
 
 
 def _guard(fn, *a, **k):
@@ -73,14 +77,12 @@ async def zoom(
         raise HTTPException(413, "La imagen supera 15 MB")
     src = _guard(runs.make_source, name, data, mode)
     run = _guard(runs.execute, src, scale, eps_s, max_iter, vecinos, channel)
-    summ = runs.summary(run)
-    history.record(summ)
-    return summ
+    return persistence.persist(run, runs.summary(run))
 
 
 @router.get("/runs/{run_id}")
 def run_summary(run_id: str):
-    return runs.summary(_run(run_id))
+    return persistence.with_meta(runs.summary(_run(run_id)))
 
 
 @router.get("/runs/{run_id}/image/{name}")
@@ -93,10 +95,35 @@ def run_image(run_id: str, name: str):
 
 @router.get("/runs/{run_id}/iter/{k}")
 def run_iter(run_id: str, k: int):
-    run = _run(run_id)
-    if k not in run.snaps:
+    run = runs.peek(run_id)
+    if run is not None and k in run.snaps:
+        return Response(run.snaps[k], media_type="image/jpeg", headers={"Cache-Control": "max-age=3600"})
+    row = history.get_row(run_id)          # tras un reinicio: servir desde el almacen
+    if row is None or row["status"] != "active" or row["snaps_deleted"]:
+        raise HTTPException(404, "La captura ya no esta disponible (se eliminan a las 2 h)")
+    st = get_storage()
+    if st.cloud:
+        return RedirectResponse(st.url(run_id, f"iter_{k}"), status_code=307)
+    data = st.get(run_id, f"iter_{k}")
+    if data is None:
         raise HTTPException(404, "No hay captura para esa iteracion")
-    return Response(run.snaps[k], media_type="image/jpeg", headers={"Cache-Control": "max-age=3600"})
+    return Response(data, media_type="image/jpeg", headers={"Cache-Control": "max-age=3600"})
+
+
+class PinBody(BaseModel):
+    pinned: bool = True
+
+
+@router.post("/runs/{run_id}/pin")
+def pin(run_id: str, body: PinBody):
+    row = history.get_row(run_id)
+    if row is None or row["status"] != "active":
+        raise HTTPException(404, "Corrida no disponible")
+    if body.pinned and not row["pinned"] and history.count_pinned() >= cleanup.MAX_PINNED:
+        raise HTTPException(409, f"Ya hay {cleanup.MAX_PINNED} resultados fijados; desfija alguno primero")
+    expires = history.pin_expiry(cleanup.PIN_DAYS) if body.pinned else history.now() + timedelta(hours=cleanup.TTL_HOURS)
+    history.set_pinned(run_id, body.pinned, expires)
+    return persistence.with_meta(row["summary"])
 
 
 class RefineBody(BaseModel):
@@ -110,9 +137,7 @@ def refine(run_id: str, body: RefineBody):
     parent = _run(run_id)
     p = parent.params
     run = _guard(runs.execute, parent.source, p["scale"], body.eps_s, body.max_iter, body.vecinos, p["channel"], parent)
-    summ = runs.summary(run)
-    history.record(summ)
-    return summ
+    return persistence.persist(run, runs.summary(run))
 
 
 class ToleranceBody(BaseModel):

@@ -59,6 +59,21 @@ def put(run: Run) -> None:
             _RUNS.popitem(last=False)
 
 
+def peek(run_id: str) -> Optional[Run]:
+    """Corrida en memoria (o None)."""
+    with _LOCK:
+        return _RUNS.get(run_id)
+
+
+def thin(ks: list, n: int = 12) -> list:
+    """Reduce la lista de iteraciones a n capturas repartidas (incluye la primera y la ultima)."""
+    ks = sorted(ks)
+    if len(ks) <= n:
+        return ks
+    idx = {round(i * (len(ks) - 1) / (n - 1)) for i in range(n)}
+    return [ks[i] for i in sorted(idx)]
+
+
 def get(run_id: str) -> Run:
     with _LOCK:
         run = _RUNS.get(run_id)
@@ -117,7 +132,7 @@ def snapshot_ks(max_iter: int) -> set:
 
 
 def execute(src: Source, scale: int, eps_s: float, max_iter: int, vecinos: int, channel: str,
-            parent: Optional[Run] = None, snapshots: bool = True) -> Run:
+            parent: Optional[Run] = None, snapshots: bool = True, run_id: Optional[str] = None) -> Run:
     """Ejecuta Gauss-Seidel completo y arma todos los resultados para la interfaz."""
     validate(scale, eps_s, max_iter, vecinos, channel)
     ref, small = _prepare(src, scale, channel)
@@ -139,6 +154,10 @@ def execute(src: Source, scale: int, eps_s: float, max_iter: int, vecinos: int, 
     gs = to_uint8(res["U"])
     if snapshots:
         snaps[res["iterations"]] = imaging.encode(gs, "jpg")
+
+    if snapshots:
+        keep = set(thin(list(snaps)))
+        snaps = {k: v for k, v in snaps.items() if k in keep}
 
     zooms = {m: reference_zoom(small, scale, m) for m in METHODS}
     metrics = None
@@ -162,7 +181,7 @@ def execute(src: Source, scale: int, eps_s: float, max_iter: int, vecinos: int, 
         "unknown_pct": round(100 * unknown_count(B) / B.size, 2),
     }
     run = Run(
-        id=uuid.uuid4().hex[:12], source=src,
+        id=run_id or uuid.uuid4().hex[:12], source=src,
         params={"scale": scale, "eps_s": eps_s, "max_iter": max_iter, "vecinos": vecinos, "channel": channel},
         info=info, metrics=metrics, history=[round(h, 6) for h in res["history"]],
         iterations=res["iterations"], converged=res["converged"], time=round(res["time"], 4),

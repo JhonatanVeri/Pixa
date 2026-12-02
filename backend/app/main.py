@@ -3,6 +3,7 @@
 Ejecutar desde backend/:  uvicorn app.main:app --reload
 Si existe frontend/dist (npm run build) tambien se sirve la interfaz en "/".
 """
+import os
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -15,7 +16,9 @@ app = FastAPI(title="Zoom Gauss-Seidel", version="1.0.0",
               description="Variacion 4: ampliacion de imagenes sin pixelado resolviendo Gauss-Seidel")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"]
+    + [o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()],
+    allow_origin_regex=os.environ.get("CORS_ORIGIN_REGEX") or None,
     allow_methods=["*"],
     allow_headers=["*"],
 )

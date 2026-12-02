@@ -1,8 +1,10 @@
 """Lectura y codificacion de imagenes."""
+import os
+
 import cv2
 import numpy as np
 
-MAX_SIDE = 800            # lado maximo de la foto de entrada
+MAX_SIDE = int(os.environ.get("MAX_SIDE", 600))   # lado maximo de la foto de entrada (Render gratis: 512 MB)
 MAX_OUT_PIXELS = 4_000_000
 
 
