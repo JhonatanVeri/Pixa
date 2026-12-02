@@ -1,4 +1,8 @@
-# Zoom sin pixelado con Gauss-Seidel
+<p align="center"><img src="docs/brand/banner.svg" alt="Gauss Lens" width="100%"></p>
+
+# Gauss Lens
+
+> Zoom sin pixelado con Gauss-Seidel
 
 Proyecto Final · Algoritmos Numéricos para Ingeniería (167403) · Universidad de Pamplona · **Variación 4 (Grupo 4)**.
 
