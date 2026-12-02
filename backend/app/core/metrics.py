@@ -9,6 +9,8 @@ def to_uint8(U: np.ndarray) -> np.ndarray:
 
 def evaluate(ref: np.ndarray, img: np.ndarray) -> dict:
     """MSE, PSNR (dB) y SSIM de ``img`` frente a la foto sana ``ref``."""
+    if ref.ndim == 3 and ref.shape[2] == 1:
+        ref, img = ref[:, :, 0], img[:, :, 0]
     a = ref.astype(np.float64)
     b = img.astype(np.float64)
     mse = float(mean_squared_error(a, b))
