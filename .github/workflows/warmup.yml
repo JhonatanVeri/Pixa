@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       url:
-        description: "URL de la API, p. ej. https://zoom-gauss-seidel-api.onrender.com"
+        description: "URL de la API, p. ej. https://gauss-lens-api.onrender.com"
         required: true
 
 jobs:

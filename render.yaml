@@ -1,7 +1,7 @@
 # Blueprint de Render: el backend FastAPI. Un solo worker (512 MB de RAM en el plan gratis).
 services:
   - type: web
-    name: zoom-gauss-seidel-api
+    name: gauss-lens-api
     runtime: python
     plan: free
     rootDir: backend
