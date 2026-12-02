@@ -37,6 +37,10 @@ export default function ResultPanel({ run }) {
         {m && <div className="stat"><span>PSNR Gauss-Seidel</span><b>{fmt(m.gs.psnr, 2)} dB</b></div>}
       </div>
 
+      <p className="params-line mono">
+        {run.params.scale}× · {run.params.vecinos} vecinos · ε<sub>s</sub> {run.params.eps_s} % · máx. {run.params.max_iter} it. · {run.params.channel === 'rgb' ? 'RGB' : 'grises'} · modo {run.mode}
+      </p>
+
       <div className="row" style={{ marginBottom: 12 }}>
         {[['Izquierda', left, setLeft], ['Derecha', right, setRight]].map(([label, val, set]) => (
           <div className="field" key={label} style={{ margin: 0 }}>

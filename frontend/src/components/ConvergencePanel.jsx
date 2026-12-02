@@ -3,7 +3,10 @@ import { CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContai
 import { convergence } from '../api.js'
 import { fmt } from '../format.js'
 
-const COLORS = ['#2dd4bf', '#f5b942', '#a78bfa', '#f06a6a']
+// Colores desde variables CSS para que el gráfico respete el tema claro/oscuro.
+const COLORS = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)']
+const AXIS = { stroke: 'var(--muted)' }
+const LABEL = { fill: 'var(--muted)' }
 
 function Chart({ series, tolerances }) {
   const maxLen = Math.max(...series.map((s) => s.history.length))
@@ -16,10 +19,10 @@ function Chart({ series, tolerances }) {
     <div style={{ width: '100%', height: 320 }}>
       <ResponsiveContainer>
         <LineChart data={data} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}>
-          <CartesianGrid stroke="#2a323d" />
-          <XAxis dataKey="k" stroke="#9aa7b4" label={{ value: 'Iteración k', position: 'insideBottom', offset: -2, fill: '#9aa7b4' }} />
-          <YAxis scale="log" domain={['auto', 'auto']} stroke="#9aa7b4" tickFormatter={(v) => Number(v).toPrecision(1)} label={{ value: 'ε_a,máx (%)', angle: -90, position: 'insideLeft', fill: '#9aa7b4' }} />
-          <Tooltip contentStyle={{ background: '#161b22', border: '1px solid #2a323d' }} formatter={(v) => `${Number(v).toFixed(4)} %`} labelFormatter={(k) => `Iteración ${k}`} />
+          <CartesianGrid stroke="var(--line)" />
+          <XAxis dataKey="k" {...AXIS} tick={LABEL} label={{ value: 'Iteración k', position: 'insideBottom', offset: -2, ...LABEL }} />
+          <YAxis scale="log" domain={['auto', 'auto']} {...AXIS} tick={LABEL} tickFormatter={(v) => Number(v).toPrecision(1)} label={{ value: 'ε_a,máx (%)', angle: -90, position: 'insideLeft', ...LABEL }} />
+          <Tooltip contentStyle={{ background: 'var(--panel)', border: '1px solid var(--line)', color: 'var(--text)' }} formatter={(v) => `${Number(v).toFixed(4)} %`} labelFormatter={(k) => `Iteración ${k}`} />
           <Legend />
           {tolerances.map((t, i) => <ReferenceLine key={t} y={t} stroke={COLORS[i % 4]} strokeDasharray="4 4" />)}
           {series.map((s, i) => <Line key={s.key} type="monotone" dataKey={s.key} name={s.name} stroke={COLORS[i % 4]} dot={false} strokeWidth={2} isAnimationActive={false} />)}
