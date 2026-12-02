@@ -11,7 +11,6 @@ a mitad de camino se completa en la siguiente ejecucion.
 """
 import os
 from datetime import timedelta
-from typing import Optional
 
 from sqlalchemy import delete, select, update
 
