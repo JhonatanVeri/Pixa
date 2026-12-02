@@ -1,0 +1,19 @@
+imagen,metodo,eps_s,iteraciones,tiempo_s,MSE,PSNR
+astronauta,GS 4 vecinos,1.0,56,1.037,94.948,28.36
+astronauta,GS 4 vecinos,0.1,67,0.166,94.948,28.36
+astronauta,GS 4 vecinos,0.01,76,0.205,94.948,28.36
+astronauta,GS 8 vecinos,1.0,40,0.123,116.328,27.47
+astronauta,GS 8 vecinos,0.1,47,0.161,116.328,27.47
+astronauta,GS 8 vecinos,0.01,53,0.163,116.328,27.47
+astronauta,nearest,-,-,-,225.376,24.6
+astronauta,bilinear,-,-,-,142.86,26.58
+astronauta,bicubic,-,-,-,144.314,26.54
+cafe,GS 4 vecinos,1.0,13,0.024,85.017,28.84
+cafe,GS 4 vecinos,0.1,17,0.032,85.02,28.84
+cafe,GS 4 vecinos,0.01,21,0.038,85.02,28.84
+cafe,GS 8 vecinos,1.0,11,0.028,95.316,28.34
+cafe,GS 8 vecinos,0.1,14,0.032,95.318,28.34
+cafe,GS 8 vecinos,0.01,18,0.043,95.319,28.34
+cafe,nearest,-,-,-,194.886,25.23
+cafe,bilinear,-,-,-,122.489,27.25
+cafe,bicubic,-,-,-,131.833,26.93
