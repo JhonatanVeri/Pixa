@@ -23,8 +23,8 @@ p { margin: 0 0 .75rem; }
 code, .mono { font-family: 'IBM Plex Mono', monospace; font-size: .88em; }
 
 .topbar { display: flex; align-items: center; gap: 14px; padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 10; }
-.topbar .logo { width: 34px; height: 34px; border-radius: 8px; background: linear-gradient(135deg, var(--accent), #3b82f6); display: grid; place-items: center; color: var(--accent-ink); font-weight: 700; }
-.topbar h1 { font-size: 1.05rem; }
+.topbar h1 { font-size: 1.15rem; letter-spacing: -.01em; }
+.brand-accent { color: var(--accent); }
 .topbar small { color: var(--muted); display: block; }
 
 .layout { display: grid; grid-template-columns: 320px 1fr; gap: 20px; padding: 20px 24px; max-width: 1500px; margin: 0 auto; }

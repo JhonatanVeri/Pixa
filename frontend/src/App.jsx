@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { runZoom } from './api.js'
 import ConfigPanel from './components/ConfigPanel.jsx'
 import ConvergencePanel from './components/ConvergencePanel.jsx'
+import Logo from './components/Logo.jsx'
 import HistoryPanel from './components/HistoryPanel.jsx'
 import IterationsPanel from './components/IterationsPanel.jsx'
 import RefinePanel from './components/RefinePanel.jsx'
@@ -47,10 +48,10 @@ export default function App() {
   return (
     <>
       <header className="topbar">
-        <div className="logo" aria-hidden="true">GS</div>
+        <Logo size={38} />
         <div>
-          <h1>Zoom sin pixelado con Gauss-Seidel</h1>
-          <small>Algoritmos Numéricos para Ingeniería · Variación 4 · Grupo 4</small>
+          <h1>Gauss <span className="brand-accent">Lens</span></h1>
+          <small>Zoom sin pixelado con Gauss-Seidel · Algoritmos Numéricos para Ingeniería</small>
         </div>
       </header>
       <main className="layout">
