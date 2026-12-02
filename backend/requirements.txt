@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+python-multipart
+numpy
+opencv-python-headless
+scikit-image
+numba
+pandas
+openpyxl
+Pillow
+pytest
+httpx
