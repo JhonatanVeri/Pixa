@@ -62,6 +62,24 @@ Las rutas llevan el entorno (`zoomgs/prod/<run_id>/…`), así que la limpieza d
 ### Restricciones de los planes gratuitos
 Render se duerme a los 15 min (usar `warmup.yml` antes de la demo) y tiene 512 MB de RAM y disco efímero; Neon se suspende por inactividad; Cloudinary no tiene caducidad automática (por eso existe el autoborrado); los cron de GitHub pueden retrasarse y se desactivan tras 60 días sin actividad en el repo.
 
+## Usabilidad y accesibilidad
+Tema **claro / oscuro / automático** (se guarda en el navegador y respeta `prefers-color-scheme`). Las 10 heurísticas de Nielsen, aplicadas:
+
+| Heurística | Cómo se cumple |
+|---|---|
+| 1. Visibilidad del estado | Aviso de «Calculando…», aviso de servidor despertando tras 6 s, confirmación «Listo: N iteraciones en X s», hora de borrado de las imágenes |
+| 2. Lenguaje del usuario | Etiquetas en español y textos de ayuda bajo cada parámetro (ε<sub>s</sub>, vecindad, modo) |
+| 3. Control y libertad | Botón **Cancelar** durante el cálculo, **Restablecer** parámetros, desfijar resultados |
+| 4. Consistencia | Mismos controles segmentados, botones y colores en todas las pestañas |
+| 5. Prevención de errores | Se valida tipo y tamaño de la foto antes de enviar, el botón se desactiva sin foto, límites en los campos numéricos, aviso si la combinación es muy pesada, confirmación al borrar el historial |
+| 6. Reconocer en vez de recordar | Resumen de los parámetros usados sobre cada resultado, ejemplos de fotos listos |
+| 7. Flexibilidad | `Ctrl+Enter` ejecuta, flechas cambian de pestaña y mueven los deslizadores |
+| 8. Diseño minimalista | Una pestaña por tarea, métricas destacadas y detalle bajo demanda |
+| 9. Recuperación de errores | Mensajes claros con causa probable y botón **Reintentar** |
+| 10. Ayuda y documentación | Pestaña **Teoría**, pie con atajos, este README |
+
+Accesibilidad: enlace «Saltar al contenido», roles ARIA de pestañas, regiones `aria-live`, foco visible, contraste revisado en ambos temas y respeto de `prefers-reduced-motion`.
+
 ## Convención de commits
 [Conventional Commits](https://www.conventionalcommits.org/): `feat`, `fix`, `refactor`, `test`, `docs`, `ci`, `chore`. El CI lo valida en los PR.
 
