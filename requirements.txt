@@ -1,8 +1,0 @@
-numpy
-opencv-python
-scikit-image
-matplotlib
-streamlit
-numba
-pandas
-Pillow
