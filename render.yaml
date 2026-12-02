@@ -1,0 +1,28 @@
+# Blueprint de Render: el backend FastAPI. Un solo worker (512 MB de RAM en el plan gratis).
+services:
+  - type: web
+    name: zoom-gauss-seidel-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass   # solo despliega cuando el CI de GitHub pasa
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: ZOOMGS_ENV
+        value: prod
+      - key: MAX_SIDE
+        value: "600"
+      - key: NUMBA_CACHE_DIR
+        value: /tmp/numba
+      - key: DATABASE_URL        # cadena "pooled" de Neon, con sslmode=require
+        sync: false
+      - key: CLOUDINARY_URL      # cloudinary://<api_key>:<api_secret>@<cloud_name>
+        sync: false
+      - key: CORS_ORIGINS        # URL de Vercel, p. ej. https://zoom-gs.vercel.app
+        sync: false
+      - key: CORS_ORIGIN_REGEX   # opcional: previews de Vercel
+        sync: false
