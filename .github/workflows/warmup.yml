@@ -1,0 +1,17 @@
+name: Despertar backend (manual)
+
+# Render gratis se duerme a los 15 min. Ejecutalo antes de la demo; puede tardar ~1 min en responder.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "URL de la API, p. ej. https://zoom-gauss-seidel-api.onrender.com"
+        required: true
+
+jobs:
+  warmup:
+    runs-on: ubuntu-latest
+    env:
+      API_URL: ${{ inputs.url }}
+    steps:
+      - run: curl --retry 6 --retry-delay 15 --retry-all-errors --max-time 90 -fsS "$API_URL/api/health"
