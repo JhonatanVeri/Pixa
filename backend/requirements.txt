@@ -5,8 +5,10 @@ numpy
 opencv-python-headless
 scikit-image
 numba
-pandas
 openpyxl
 Pillow
 pytest
 httpx
+sqlalchemy
+psycopg[binary]
+cloudinary

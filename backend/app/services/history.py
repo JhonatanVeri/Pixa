@@ -1,68 +1,165 @@
-"""Historial de experimentos en SQLite + exportacion a CSV / Excel."""
+"""Historial de experimentos y metadatos de corridas (SQLAlchemy).
+
+* Local / tests: SQLite (``backend/data/history.db``).
+* Produccion: PostgreSQL en Neon, con ``DATABASE_URL=postgresql://...``.
+"""
+import csv
 import io
+import json
 import os
-import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Optional
 
-import pandas as pd
+from sqlalchemy import (Boolean, Column, DateTime, Float, Integer, MetaData, String, Table, Text,
+                        create_engine, delete, func, insert, select, update)
 
-DB_PATH = Path(os.environ.get("ZOOMGS_DB", Path(__file__).resolve().parents[2] / "data" / "history.db"))
+DEFAULT_SQLITE = Path(__file__).resolve().parents[2] / "data" / "history.db"
+_engine = None
+metadata = MetaData()
 
-COLUMNS = [
+experiments = Table(
+    "experiments", metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("run_id", String(32), unique=True, index=True),
+    Column("created_at", DateTime, index=True),
+    Column("kind", String(20)), Column("image", String(255)), Column("mode", String(10)),
+    Column("src_w", Integer), Column("src_h", Integer), Column("out_w", Integer), Column("out_h", Integer),
+    Column("scale", Integer), Column("channel", String(5)), Column("vecinos", Integer),
+    Column("eps_s", Float), Column("max_iter", Integer), Column("iterations", Integer),
+    Column("converged", Boolean), Column("time_s", Float), Column("unknown_pct", Float),
+    Column("mse", Float), Column("psnr", Float), Column("ssim", Float),
+    Column("nearest_mse", Float), Column("nearest_psnr", Float),
+    Column("bilinear_mse", Float), Column("bilinear_psnr", Float),
+    Column("summary_json", Text),
+    Column("expires_at", DateTime, index=True),
+    Column("snaps_expires_at", DateTime),
+    Column("snaps_deleted", Boolean, default=False),
+    Column("status", String(10), default="active"),     # active | expired
+    Column("pinned", Boolean, default=False),
+)
+
+EXPORT_COLUMNS = [
     "id", "created_at", "kind", "image", "mode", "src_w", "src_h", "out_w", "out_h", "scale", "channel",
     "vecinos", "eps_s", "max_iter", "iterations", "converged", "time_s", "unknown_pct",
-    "mse", "psnr", "ssim", "nearest_mse", "nearest_psnr", "bilinear_mse", "bilinear_psnr", "run_id",
+    "mse", "psnr", "ssim", "nearest_mse", "nearest_psnr", "bilinear_mse", "bilinear_psnr", "status", "run_id",
 ]
+PUBLIC_COLUMNS = EXPORT_COLUMNS + ["expires_at", "pinned"]
 
 
-def _conn():
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(DB_PATH)
-    con.execute(
-        """CREATE TABLE IF NOT EXISTS experiments (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT, kind TEXT, image TEXT, mode TEXT,
-            src_w INT, src_h INT, out_w INT, out_h INT, scale INT, channel TEXT, vecinos INT,
-            eps_s REAL, max_iter INT, iterations INT, converged INT, time_s REAL, unknown_pct REAL,
-            mse REAL, psnr REAL, ssim REAL, nearest_mse REAL, nearest_psnr REAL,
-            bilinear_mse REAL, bilinear_psnr REAL, run_id TEXT)"""
-    )
-    return con
+def now() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
-def record(summary: dict) -> None:
+def _url() -> str:
+    url = os.environ.get("DATABASE_URL", "").strip()
+    if not url:
+        path = Path(os.environ.get("ZOOMGS_DB", DEFAULT_SQLITE))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        return f"sqlite:///{path}"
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
+def engine():
+    global _engine
+    if _engine is None:
+        _engine = create_engine(_url(), pool_pre_ping=True, pool_recycle=240)  # Neon se suspende al estar inactivo
+        metadata.create_all(_engine)
+    return _engine
+
+
+def reset_engine():
+    """Para pruebas: vuelve a leer DATABASE_URL."""
+    global _engine
+    if _engine is not None:
+        _engine.dispose()
+    _engine = None
+
+
+def record(summary: dict, expires_at: datetime, snaps_expires_at: datetime) -> None:
     m = summary.get("metrics") or {}
     gs, ne, bi = m.get("gs", {}), m.get("nearest", {}), m.get("bilinear", {})
     p, i = summary["params"], summary["info"]
-    row = (
-        datetime.now().isoformat(timespec="seconds"),
-        "refinamiento" if summary.get("parent_id") else "zoom",
-        summary["name"], summary["mode"], i["src_size"][0], i["src_size"][1], i["out_size"][0], i["out_size"][1],
-        p["scale"], p["channel"], p["vecinos"], p["eps_s"], p["max_iter"], summary["iterations"],
-        int(summary["converged"]), summary["time"], i["unknown_pct"],
-        gs.get("mse"), gs.get("psnr"), gs.get("ssim"), ne.get("mse"), ne.get("psnr"),
-        bi.get("mse"), bi.get("psnr"), summary["id"],
+    values = dict(
+        run_id=summary["id"], created_at=now(), kind="refinamiento" if summary.get("parent_id") else "zoom",
+        image=summary["name"], mode=summary["mode"], src_w=i["src_size"][0], src_h=i["src_size"][1],
+        out_w=i["out_size"][0], out_h=i["out_size"][1], scale=p["scale"], channel=p["channel"],
+        vecinos=p["vecinos"], eps_s=p["eps_s"], max_iter=p["max_iter"], iterations=summary["iterations"],
+        converged=bool(summary["converged"]), time_s=summary["time"], unknown_pct=i["unknown_pct"],
+        mse=gs.get("mse"), psnr=gs.get("psnr"), ssim=gs.get("ssim"),
+        nearest_mse=ne.get("mse"), nearest_psnr=ne.get("psnr"), bilinear_mse=bi.get("mse"), bilinear_psnr=bi.get("psnr"),
+        summary_json=json.dumps(summary), expires_at=expires_at, snaps_expires_at=snaps_expires_at,
+        snaps_deleted=False, status="active", pinned=False,
     )
-    with _conn() as con:
-        con.execute(f"INSERT INTO experiments({','.join(COLUMNS[1:])}) VALUES ({','.join('?' * (len(COLUMNS) - 1))})", row)
+    with engine().begin() as con:
+        con.execute(insert(experiments).values(**values))
+
+
+def _row_dict(row, columns) -> dict:
+    d = {c: row._mapping[c] for c in columns}
+    for k, v in d.items():
+        if isinstance(v, datetime):
+            d[k] = v.isoformat(timespec="seconds")
+    return d
 
 
 def list_all() -> list:
-    with _conn() as con:
-        con.row_factory = sqlite3.Row
-        rows = con.execute("SELECT * FROM experiments ORDER BY id DESC").fetchall()
-    return [dict(r) for r in rows]
+    cols = [experiments.c[c] for c in PUBLIC_COLUMNS]
+    with engine().connect() as con:
+        rows = con.execute(select(*cols).order_by(experiments.c.id.desc())).fetchall()
+    return [_row_dict(r, PUBLIC_COLUMNS) for r in rows]
+
+
+def get_row(run_id: str) -> Optional[dict]:
+    with engine().connect() as con:
+        row = con.execute(select(experiments).where(experiments.c.run_id == run_id)).fetchone()
+    if row is None:
+        return None
+    d = dict(row._mapping)
+    d["summary"] = json.loads(d.pop("summary_json") or "{}")
+    return d
+
+
+def count_pinned() -> int:
+    with engine().connect() as con:
+        return con.execute(select(func.count()).select_from(experiments).where(
+            experiments.c.pinned.is_(True), experiments.c.status == "active")).scalar_one()
+
+
+def set_pinned(run_id: str, pinned: bool, expires_at: datetime) -> None:
+    with engine().begin() as con:
+        con.execute(update(experiments).where(experiments.c.run_id == run_id).values(pinned=pinned, expires_at=expires_at))
 
 
 def clear() -> None:
-    with _conn() as con:
-        con.execute("DELETE FROM experiments")
+    with engine().begin() as con:
+        con.execute(delete(experiments))
 
 
 def export(fmt: str) -> tuple:
-    df = pd.DataFrame(list_all(), columns=COLUMNS)
+    rows = list_all()
+    data = [[r.get(c) for c in EXPORT_COLUMNS] for r in rows]
     if fmt == "xlsx":
+        from openpyxl import Workbook
+
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "experimentos"
+        ws.append(EXPORT_COLUMNS)
+        for r in data:
+            ws.append(r)
         buf = io.BytesIO()
-        df.to_excel(buf, index=False, sheet_name="experimentos")
+        wb.save(buf)
         return buf.getvalue(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "historial.xlsx"
-    return df.to_csv(index=False).encode("utf-8-sig"), "text/csv", "historial.csv"
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(EXPORT_COLUMNS)
+    w.writerows(data)
+    return buf.getvalue().encode("utf-8-sig"), "text/csv", "historial.csv"
+
+
+def pin_expiry(days: int) -> datetime:
+    return now() + timedelta(days=days)
