@@ -14,8 +14,7 @@ export default function Sidebar({ page, setPage, hasRun }) {
     <aside className="side">
       <div className="side-inner">
         <div className="brand">
-          <Logo size={64} />
-          <div className="name">Gauss <span>Lens</span></div>
+          <Logo variant="dark" width={150} />
         </div>
         <nav className="nav" aria-label="Navegación principal">
           {ITEMS.map(([id, label, Icon, needsRun]) => (

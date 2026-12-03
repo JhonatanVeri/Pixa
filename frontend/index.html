@@ -3,18 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Gauss Lens · Zoom sin pixelado con Gauss-Seidel</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Pixa · Zoom sin pixelado con Gauss-Seidel</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
     <meta name="color-scheme" content="light dark" />
     <script>
       // Aplica el tema guardado antes de pintar para evitar el parpadeo.
       try {
-        var p = localStorage.getItem('gausslens-theme') || 'system'
+        var p = localStorage.getItem('pixa-theme') || 'system'
         var dark = p === 'dark' || (p === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
         document.documentElement.dataset.theme = dark ? 'dark' : 'light'
       } catch (e) {}
     </script>
-    <meta name="description" content="Gauss Lens amplía imágenes sin pixelado resolviendo Gauss-Seidel. Algoritmos Numéricos para Ingeniería, U. de Pamplona." />
+    <meta name="description" content="Pixa amplía imágenes sin pixelado resolviendo Gauss-Seidel. Algoritmos Numéricos para Ingeniería, U. de Pamplona." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
