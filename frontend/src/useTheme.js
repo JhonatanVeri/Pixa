@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-const KEY = 'gausslens-theme'
+const KEY = 'pixa-theme'
 const media = () => window.matchMedia('(prefers-color-scheme: dark)')
 
 // pref: 'light' | 'dark' | 'system'. Resuelve a data-theme en <html> (el script de index.html evita el parpadeo).

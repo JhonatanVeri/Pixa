@@ -16,7 +16,7 @@ export default function HomePage({ params, file, setFile, sample, setSample, rea
       <div>
         <section className="hero">
           <h1>Amplía tus fotos <em>sin pixelado</em></h1>
-          <p className="lead">Sube una foto y deja que Gauss Lens calcule los píxeles que faltan con Gauss-Seidel.</p>
+          <p className="lead">Sube una foto y deja que Pixa calcule los píxeles que faltan con Gauss-Seidel.</p>
           <div className="rule" aria-hidden="true" />
         </section>
 

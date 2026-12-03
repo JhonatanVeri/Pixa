@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .routes import router
 
-app = FastAPI(title="Gauss Lens API", version="1.0.0",
+app = FastAPI(title="Pixa API", version="1.0.0",
               description="Variacion 4: ampliacion de imagenes sin pixelado resolviendo Gauss-Seidel")
 app.add_middleware(
     CORSMiddleware,

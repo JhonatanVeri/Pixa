@@ -1,6 +1,6 @@
-<p align="center"><img src="docs/brand/banner.svg" alt="Gauss Lens" width="100%"></p>
+<p align="center"><img src="docs/brand/banner.png" alt="Pixa" width="100%"></p>
 
-# Gauss Lens
+# Pixa
 
 > Zoom sin pixelado con Gauss-Seidel
 
