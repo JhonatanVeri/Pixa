@@ -1,4 +1,3 @@
-import Collage from './Collage.jsx'
 import { BoltIcon, ChartIcon, ShieldIcon, SparkIcon } from './Icons.jsx'
 import PhotoPicker from './PhotoPicker.jsx'
 import RunBar from './RunBar.jsx'
@@ -39,7 +38,6 @@ export default function HomePage({ params, file, setFile, sample, setSample, rea
           ))}
         </section>
       </div>
-      <Collage />
     </div>
   )
 }

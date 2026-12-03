@@ -48,14 +48,14 @@
 }
 
 * { box-sizing: border-box; }
-body {
-  margin: 0; color: var(--text); font-size: 15px; line-height: 1.5; transition: background-color .2s, color .2s;
-  background:
-    radial-gradient(900px 520px at 100% 0%, rgba(34, 197, 139, .20), transparent 62%),
-    radial-gradient(700px 480px at 55% 105%, rgba(34, 197, 139, .11), transparent 62%),
-    var(--bg);
-  background-attachment: fixed;
+body { margin: 0; color: var(--text); font-size: 15px; line-height: 1.5; transition: background-color .2s, color .2s; background: var(--bg); }
+/* Fondo oficial: imagen fija; en modo oscuro se atenua para no deslumbrar. */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: url(/bg.webp) right top / cover no-repeat; transition: filter .2s, opacity .2s;
 }
+:root[data-theme='dark'] body::before { filter: brightness(.24) saturate(.85); }
+@media (max-width: 1180px) { body::before { opacity: .45; } }
 h1, h2, h3 { margin: 0; line-height: 1.15; }
 h2 { font-size: 1.25rem; }
 h3 { color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; font-size: .78rem; }
@@ -120,8 +120,7 @@ a { color: var(--accent); }
 }
 
 /* ---------- Inicio ---------- */
-.home { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 20px; }
-@media (max-width: 1180px) { .home { grid-template-columns: 1fr; } .collage { display: none; } }
+.home { max-width: 940px; }
 .hero h1 { font-size: clamp(2.2rem, 4.6vw, 3.6rem); font-weight: 800; letter-spacing: -.03em; }
 .hero h1 em { font-style: normal; color: var(--accent); }
 .hero p.lead { font-size: 1.15rem; color: var(--muted); margin: 14px 0 6px; max-width: 34ch; }
@@ -156,14 +155,6 @@ a { color: var(--accent); }
 :root[data-theme='dark'] .fi.g { background: #123a2b; color: #34d399; } :root[data-theme='dark'] .fi.p { background: #2a2147; color: #b9a2ff; }
 :root[data-theme='dark'] .fi.a { background: #402b0a; color: #f5b942; } :root[data-theme='dark'] .fi.b { background: #12304f; color: #7cb8ff; }
 
-/* ---------- Collage de polaroids ---------- */
-.collage { position: relative; display: grid; place-items: center; }
-.collage img { width: 100%; max-width: 640px; height: auto; filter: drop-shadow(0 18px 30px rgba(8,40,28,.25)); }
-.polaroid { position: absolute; margin: 0; background: #fff; padding: 9px 9px 30px; border-radius: 6px; box-shadow: 0 14px 34px rgba(8, 40, 28, .28); transform: rotate(var(--r)); }
-.polaroid .ph { display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 3px; background-size: cover; background-position: center; background-color: #cfe9dd; }
-.polaroid figcaption { position: absolute; left: 0; right: 0; bottom: 7px; text-align: center; color: #31463c; font-size: .74rem; font-weight: 600; }
-.polaroid .ph.blocks { image-rendering: pixelated; }
-.pxsq { position: absolute; width: 20px; height: 20px; background: #2fd18f; opacity: .55; }
 
 /* ---------- Componentes comunes ---------- */
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
@@ -251,3 +242,12 @@ tr.best td { color: var(--good); font-weight: 600; }
 .maskgrid .k { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .maskgrid .u { background: var(--panel-2); border: 1px dashed var(--line); color: var(--muted); }
 .eq { font-family: 'IBM Plex Mono', monospace; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; overflow-x: auto; margin-bottom: .75rem; }
+
+/* ---------- Usuario ---------- */
+.avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; display: block; border: 2px solid var(--panel); box-shadow: var(--shadow); }
+.avatar.ph { display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.avatar-btn { background: none; border: 2px solid transparent; border-radius: 50%; padding: 0; cursor: pointer; line-height: 0; }
+.avatar-btn:hover, .avatar-btn.on { border-color: var(--accent); }
+.userpage { max-width: 560px; }
+.user-head { display: flex; gap: 18px; align-items: center; margin-bottom: 18px; }
+.user-head .avatar { border-width: 3px; }
