@@ -1,40 +1,49 @@
 import { useEffect, useRef, useState } from 'react'
 import { runZoom } from './api.js'
-import ConfigPanel from './components/ConfigPanel.jsx'
 import ConvergencePanel from './components/ConvergencePanel.jsx'
 import HistoryPanel from './components/HistoryPanel.jsx'
+import HomePage from './components/HomePage.jsx'
+import { SearchIcon } from './components/Icons.jsx'
 import IterationsPanel from './components/IterationsPanel.jsx'
-import Logo from './components/Logo.jsx'
+import ParamsPanel from './components/ParamsPanel.jsx'
 import RefinePanel from './components/RefinePanel.jsx'
 import ResultPanel from './components/ResultPanel.jsx'
+import RunBar from './components/RunBar.jsx'
 import ScalesPanel from './components/ScalesPanel.jsx'
+import Sidebar from './components/Sidebar.jsx'
 import TheoryPanel from './components/TheoryPanel.jsx'
 import ThemeToggle from './components/ThemeToggle.jsx'
 import useTheme from './useTheme.js'
 
-const TABS = [
-  ['result', 'Resultado', true],
-  ['iter', 'Iteraciones', true],
-  ['conv', 'Convergencia', true],
-  ['scales', 'Escalas', true],
-  ['refine', 'Refinamiento', true],
-  ['history', 'Historial', false],
-  ['theory', 'Teoría', false],
+const SUBTABS = [
+  ['result', 'Resultado'],
+  ['iter', 'Iteraciones'],
+  ['conv', 'Convergencia'],
+  ['scales', 'Escalas'],
+  ['refine', 'Refinamiento'],
 ]
 const DEFAULTS = { mode: 'evaluar', scale: 2, eps_s: 0.1, max_iter: 1000, vecinos: 4, channel: 'rgb' }
+const TITLES = {
+  results: ['Resultados', 'Compara, mide y analiza la última ejecución.'],
+  history: ['Historial', 'Cada ejecución queda registrada con sus parámetros y métricas.'],
+  theory: ['Cómo funciona', 'La matemática detrás del zoom sin pixelado.'],
+  settings: ['Configuración', 'Ajusta el método antes de ejecutar.'],
+}
 
 export default function App() {
   const [theme, setTheme] = useTheme()
+  const [page, setPage] = useState('home')
+  const [tab, setTab] = useState('result')
   const [params, setParams] = useState(DEFAULTS)
   const [file, setFile] = useState(null)
   const [sample, setSample] = useState('')
   const [run, setRun] = useState(null)
-  const [tab, setTab] = useState('result')
   const [loading, setLoading] = useState(false)
   const [slow, setSlow] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
   const [runs, setRuns] = useState(0)
+  const [query, setQuery] = useState('')
   const abort = useRef(null)
   const latest = useRef(() => {})
 
@@ -51,7 +60,7 @@ export default function App() {
     Object.entries(params).forEach(([k, v]) => fd.append(k, v))
     try {
       const r = await runZoom(fd, abort.current.signal)
-      setRun(r); setTab('result'); setRuns((n) => n + 1)
+      setRun(r); setTab('result'); setPage('results'); setRuns((n) => n + 1)
       setDone(`Listo: ${r.iterations} iteraciones en ${r.time.toFixed(2)} s.`)
     } catch (e) {
       if (e.name === 'AbortError') setDone('Ejecución cancelada.')
@@ -70,75 +79,89 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  // Navegación de pestañas con flechas (patrón WAI-ARIA).
-  const enabled = TABS.filter(([, , needsRun]) => !needsRun || run).map(([id]) => id)
+  // Navegación de las pestañas internas con flechas (patrón WAI-ARIA).
   const onTabKey = (e) => {
     if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return
     e.preventDefault()
-    const i = enabled.indexOf(tab)
-    const next = e.key === 'Home' ? 0 : e.key === 'End' ? enabled.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + enabled.length) % enabled.length
-    setTab(enabled[next])
-    document.getElementById(`tab-${enabled[next]}`)?.focus()
+    const ids = SUBTABS.map(([id]) => id)
+    const i = ids.indexOf(tab)
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? ids.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + ids.length) % ids.length
+    setTab(ids[next])
+    document.getElementById(`tab-${ids[next]}`)?.focus()
+  }
+
+  const onSearch = (e) => {
+    setQuery(e.target.value)
+    if (e.target.value && page !== 'history') setPage('history')
   }
 
   return (
-    <>
+    <div className="app">
       <a className="skip" href="#contenido">Saltar al contenido</a>
-      <header className="topbar">
-        <Logo size={38} />
-        <div>
-          <h1>Gauss <span className="brand-accent">Lens</span></h1>
-          <small>Zoom sin pixelado con Gauss-Seidel · Algoritmos Numéricos para Ingeniería</small>
+      <Sidebar page={page} setPage={setPage} hasRun={Boolean(run)} />
+      <main className="main" id="contenido" tabIndex={-1}>
+        <div className="topbar">
+          <label className="search">
+            <SearchIcon />
+            <input type="search" placeholder="Buscar una imagen en el historial…" value={query} onChange={onSearch} aria-label="Buscar una imagen en el historial" />
+          </label>
+          <div className="spacer" />
+          <ThemeToggle pref={theme} onChange={setTheme} />
         </div>
-        <div className="spacer" />
-        <ThemeToggle pref={theme} onChange={setTheme} />
-      </header>
-      <main className="layout">
-        <ConfigPanel {...{ params, setParams, defaults: DEFAULTS, file, setFile, sample, setSample, onRun, onCancel, loading }} />
-        <section id="contenido" tabIndex={-1}>
-          <div className="tabs" role="tablist" aria-label="Secciones" onKeyDown={onTabKey}>
-            {TABS.map(([id, label, needsRun]) => (
-              <button key={id} id={`tab-${id}`} role="tab" aria-selected={tab === id} aria-controls="panel" tabIndex={tab === id ? 0 : -1}
-                disabled={needsRun && !run} title={needsRun && !run ? 'Ejecuta Gauss-Seidel primero' : undefined} onClick={() => setTab(id)}>{label}</button>
-            ))}
-          </div>
 
-          {/* Visibilidad del estado del sistema: siempre se informa qué está pasando. */}
-          <div aria-live="polite">
-            {loading && (
-              <div className="status"><span className="spinner" />Calculando Gauss-Seidel…{slow && ' El servidor gratuito puede estar despertando; puede tardar hasta 1 minuto.'}</div>
-            )}
-            {!loading && done && <div className="status ok" role="status">✔ {done}</div>}
-          </div>
-          {error && (
-            <div className="error" role="alert">
-              <span>{error}</span>
-              <button className="btn ghost inline" onClick={onRun} disabled={!ready}>Reintentar</button>
-            </div>
+        {/* Visibilidad del estado del sistema: siempre se informa qué está pasando. */}
+        <div aria-live="polite">
+          {loading && (
+            <div className="status"><span className="spinner" />Calculando Gauss-Seidel…{slow && ' El servidor gratuito puede estar despertando; puede tardar hasta 1 minuto.'}</div>
           )}
-
-          <div className="card" role="tabpanel" id="panel" aria-labelledby={`tab-${tab}`}>
-            {tab === 'result' && (run ? <ResultPanel run={run} /> : (
-              <div className="empty">
-                <h2>Elige una foto y ejecuta Gauss-Seidel</h2>
-                <p>Verás el zoom pixelado frente al reconstruido numéricamente, con MSE, PSNR y SSIM.</p>
-                <p className="hint">Tip: empieza con una foto de ejemplo en el panel izquierdo.</p>
-              </div>
-            ))}
-            {tab === 'iter' && run && <IterationsPanel run={run} />}
-            {tab === 'conv' && run && <ConvergencePanel run={run} />}
-            {tab === 'scales' && run && <ScalesPanel run={run} />}
-            {tab === 'refine' && run && <RefinePanel key={run.id} run={run} />}
-            {tab === 'history' && <HistoryPanel refreshKey={runs} />}
-            {tab === 'theory' && <TheoryPanel />}
+          {!loading && done && <div className="status ok" role="status">✔ {done}</div>}
+        </div>
+        {error && (
+          <div className="error" role="alert">
+            <span>{error}</span>
+            <button className="btn ghost inline" onClick={onRun} disabled={!ready}>Reintentar</button>
           </div>
-        </section>
+        )}
+
+        {page === 'home' && (
+          <HomePage {...{ params, file, setFile, sample, setSample, ready, loading, onRun, onCancel }} goSettings={() => setPage('settings')} />
+        )}
+
+        {page !== 'home' && (
+          <div className="page-title">
+            <h1>{TITLES[page][0]}</h1>
+            <p>{TITLES[page][1]}</p>
+          </div>
+        )}
+
+        {page === 'settings' && (
+          <>
+            <ParamsPanel {...{ params, setParams, defaults: DEFAULTS, loading }} />
+            <div style={{ marginTop: 16 }}><RunBar {...{ ready, loading, onRun, onCancel }} /></div>
+            {!ready && <p className="hint">Elige una foto en <button className="linkbtn" onClick={() => setPage('home')}>Inicio</button>.</p>}
+          </>
+        )}
+
+        {page === 'results' && run && (
+          <>
+            <div className="tabs" role="tablist" aria-label="Secciones del resultado" onKeyDown={onTabKey}>
+              {SUBTABS.map(([id, label]) => (
+                <button key={id} id={`tab-${id}`} role="tab" aria-selected={tab === id} aria-controls="panel" tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)}>{label}</button>
+              ))}
+            </div>
+            <div className="card" role="tabpanel" id="panel" aria-labelledby={`tab-${tab}`}>
+              {tab === 'result' && <ResultPanel run={run} />}
+              {tab === 'iter' && <IterationsPanel run={run} />}
+              {tab === 'conv' && <ConvergencePanel run={run} />}
+              {tab === 'scales' && <ScalesPanel run={run} />}
+              {tab === 'refine' && <RefinePanel key={run.id} run={run} />}
+            </div>
+          </>
+        )}
+
+        {page === 'history' && <div className="card"><HistoryPanel refreshKey={runs} query={query} /></div>}
+        {page === 'theory' && <div className="card"><TheoryPanel /></div>}
       </main>
-      <footer className="footer">
-        <span><kbd>Ctrl</kbd> + <kbd>Enter</kbd> ejecuta</span>
-        <span><kbd>←</kbd> <kbd>→</kbd> cambian de pestaña y mueven los deslizadores</span>
-        <span>¿Dudas del método? Pestaña <b>Teoría</b>.</span>
-      </footer>
-    </>
+    </div>
   )
 }
