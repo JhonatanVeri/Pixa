@@ -14,6 +14,9 @@ import Sidebar from './components/Sidebar.jsx'
 import TheoryPanel from './components/TheoryPanel.jsx'
 import ThemeToggle from './components/ThemeToggle.jsx'
 import useTheme from './useTheme.js'
+import useProfile from './useProfile.js'
+import Avatar from './components/Avatar.jsx'
+import UserPage from './components/UserPage.jsx'
 
 const SUBTABS = [
   ['result', 'Resultado'],
@@ -28,10 +31,12 @@ const TITLES = {
   history: ['Historial', 'Cada ejecución queda registrada con sus parámetros y métricas.'],
   theory: ['Cómo funciona', 'La matemática detrás del zoom sin pixelado.'],
   settings: ['Configuración', 'Ajusta el método antes de ejecutar.'],
+  user: ['Usuario', 'Tu perfil dentro de Pixa.'],
 }
 
 export default function App() {
   const [theme, setTheme] = useTheme()
+  const [profile, setProfile] = useProfile()
   const [page, setPage] = useState('home')
   const [tab, setTab] = useState('result')
   const [params, setParams] = useState(DEFAULTS)
@@ -107,6 +112,9 @@ export default function App() {
           </label>
           <div className="spacer" />
           <ThemeToggle pref={theme} onChange={setTheme} />
+          <button className={`avatar-btn${page === 'user' ? ' on' : ''}`} onClick={() => setPage('user')} aria-label="Mi perfil" title={profile.name || 'Mi perfil'}>
+            <Avatar profile={profile} size={40} />
+          </button>
         </div>
 
         {/* Visibilidad del estado del sistema: siempre se informa qué está pasando. */}
@@ -160,6 +168,7 @@ export default function App() {
         )}
 
         {page === 'history' && <div className="card"><HistoryPanel refreshKey={runs} query={query} /></div>}
+        {page === 'user' && <UserPage {...{ profile, setProfile }} />}
         {page === 'theory' && <div className="card"><TheoryPanel /></div>}
       </main>
     </div>
