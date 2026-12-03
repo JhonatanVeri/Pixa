@@ -9,8 +9,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-BG, PANEL, TEAL, BLUE, TEXT, MUTED = "#0e1116", "#161b22", "#2dd4bf", "#3b82f6", "#e6edf3", "#9aa7b4"
-A, B_ = np.array([45, 212, 191]), np.array([59, 130, 246])  # TEAL -> BLUE
+BG, PANEL, TEAL, BLUE, TEXT, MUTED = "#0a120e", "#101c16", "#34d399", "#059669", "#e8f3ee", "#94aaa0"
+A, B_ = np.array([110, 231, 183]), np.array([5, 150, 105])  # verde claro -> verde esmeralda
 
 # Geometria del simbolo en un lienzo de 64 x 64
 CX, CY, R_OUT = 27, 27, 21
