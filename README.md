@@ -141,7 +141,7 @@ Tema **claro / oscuro / automático** (se guarda en el navegador y respeta `pref
 Accesibilidad: enlace «Saltar al contenido», roles ARIA de pestañas, regiones `aria-live`, foco visible, contraste revisado en ambos temas y respeto de `prefers-reduced-motion`.
 
 ## Convención de commits
-[Conventional Commits](https://www.conventionalcommits.org/): `feat`, `fix`, `refactor`, `test`, `docs`, `ci`, `chore`. El CI lo valida en los PR.
+[Conventional Commits](https://www.conventionalcommits.org/): `feat`, `fix`, `refactor`, `test`, `docs`, `ci`, `chore`. El CI lo valida en los PR. Flujo de ramas, revisión y pull requests en [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Equipo
 Jhonatan Vera · Suley Suárez ([@suleysuarez](https://github.com/suleysuarez)) · Oliver Balaguera ([@oliverBalaguera](https://github.com/oliverBalaguera))
