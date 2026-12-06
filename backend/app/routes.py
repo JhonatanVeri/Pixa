@@ -35,7 +35,13 @@ def _guard(fn, *a, **k):
 
 @router.get("/health")
 def health():
-    return {"status": "ok"}
+    """Estado del servicio y de que almacenamiento y base de datos usa (sin revelar secretos)."""
+    try:
+        storage = "cloudinary" if get_storage().cloud else "local"
+    except Exception:  # un CLOUDINARY_URL mal formado no debe tumbar el health
+        storage = "error"
+    db = history._url().split(":", 1)[0].split("+", 1)[0]
+    return {"status": "ok", "storage": storage, "db": db}
 
 
 @router.get("/samples")

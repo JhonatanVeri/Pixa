@@ -92,3 +92,12 @@ def test_pin_limit_and_unpin():
     assert client.post(f"/api/runs/{s['id']}/pin", json={"pinned": True}).status_code == 200
     assert client.get(f"/api/runs/{s['id']}").json()["pinned"] is True
     assert client.post(f"/api/runs/{s['id']}/pin", json={"pinned": False}).status_code == 200
+
+
+def test_health_informa_almacenamiento_y_base_de_datos():
+    r = client.get("/api/health")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "ok"
+    assert body["storage"] in ("local", "cloudinary", "error")
+    assert body["db"] in ("sqlite", "postgresql")
