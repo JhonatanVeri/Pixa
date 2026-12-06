@@ -10,9 +10,16 @@ Amplía una foto 2× (experimental 3× y 4×) calculando los píxeles nuevos con
 
 ## Arquitectura
 
-![Arquitectura de alto nivel de Pixa](docs/arquitectura.png)
+![Arquitectura de alto nivel de Pixa](docs/arquitectura-alto-nivel.png)
 
-Líneas continuas: peticiones y datos. Líneas punteadas: automatización (CI/CD, despliegue, limpieza). El diagrama se regenera con `python scripts/make_architecture.py` (genera `docs/arquitectura.svg`).
+<details>
+<summary>Versión alternativa con flechas por flujo (generada con código)</summary>
+
+![Arquitectura de alto nivel de Pixa, versión alternativa](docs/arquitectura.png)
+
+Líneas continuas: peticiones y datos. Líneas punteadas: automatización (CI/CD, despliegue, limpieza). Se regenera con `python scripts/make_architecture.py`.
+
+</details>
 
 <details>
 <summary>Versión en texto (Mermaid)</summary>
