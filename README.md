@@ -38,6 +38,66 @@ cd backend && python -m pytest -q
 
 Sin `DATABASE_URL` ni `CLOUDINARY_URL` usa SQLite y disco local (`backend/data`). Ver `.env.example`.
 
+## Resultados y análisis
+
+Pruebas en modo **evaluar**: cada foto se recorta a múltiplo de 12, se reduce a la mitad (quedándose con 1 píxel de cada 2×2), se reconstruye al doble y se compara con la original. Se reproduce con:
+
+```bash
+python scripts/pruebas.py                       # fotos de imagenes_prueba/
+python scripts/pruebas.py mi_foto1.jpg mi_foto2.jpg
+```
+
+Genera en `resultados/`: `tabla.csv` y `tabla.md` (todas las corridas), `convergencia_<foto>.png` y `comparacion_<foto>.png`.
+
+> Las cifras de abajo son de las dos fotos de ejemplo del repositorio. Hay que repetirlas con las fotos propias del equipo antes de la entrega.
+
+### Calidad frente a los otros métodos (2×)
+
+| Foto | Método | MSE | PSNR (dB) | SSIM |
+|---|---|---:|---:|---:|
+| astronauta | Pixelado (vecino más cercano) | 224.91 | 24.61 | 0.876 |
+| astronauta | Bilineal (OpenCV) | 142.71 | 26.59 | 0.904 |
+| astronauta | Bicúbica (OpenCV) | 144.10 | 26.54 | 0.910 |
+| astronauta | **Gauss-Seidel, 4 vecinos** | **95.06** | **28.35** | **0.927** |
+| astronauta | Gauss-Seidel, 8 vecinos | 116.39 | 27.47 | 0.911 |
+| cafe | Pixelado (vecino más cercano) | 195.84 | 25.21 | 0.792 |
+| cafe | Bilineal (OpenCV) | 123.08 | 27.23 | 0.832 |
+| cafe | Bicúbica (OpenCV) | 132.46 | 26.91 | 0.834 |
+| cafe | **Gauss-Seidel, 4 vecinos** | **85.20** | **28.83** | **0.879** |
+| cafe | Gauss-Seidel, 8 vecinos | 95.59 | 28.33 | 0.867 |
+
+(Gauss-Seidel con ε_s = 0.01 %. OpenCV se usa solo como referencia.)
+
+### Efecto de la tolerancia ε_s (4 vecinos)
+
+| Foto | ε_s | Iteraciones | Tiempo (s) | PSNR (dB) |
+|---|---:|---:|---:|---:|
+| astronauta | 1 % | 52 | 0.74 | 28.351 |
+| astronauta | 0.1 % | 63 | 0.36 | 28.351 |
+| astronauta | 0.01 % | 72 | 0.40 | 28.351 |
+| cafe | 1 % | 13 | 0.03 | 28.827 |
+| cafe | 0.1 % | 17 | 0.05 | 28.827 |
+| cafe | 0.01 % | 21 | 0.07 | 28.827 |
+
+El primer tiempo de cada corrida incluye la compilación de Numba, por eso no es comparable con los demás.
+
+![Convergencia](resultados/convergencia_astronauta.png)
+![Comparación](resultados/comparacion_astronauta.png)
+
+### Qué se observa
+
+1. **Mejora medible.** Gauss-Seidel supera al pixelado en 3.6 a 3.7 dB de PSNR y a bilineal y bicúbica en 1.6 a 1.8 dB, con mejor SSIM, en las dos fotos.
+2. **4 vecinos supera a 8.** Con 8, el promedio incluye las diagonales y suaviza más; en estas fotos eso aleja el resultado de la original (0.5 a 0.9 dB menos), aunque converge en menos iteraciones.
+3. **La tolerancia cambia las iteraciones, no la imagen.** Bajar ε_s de 1 % a 0.01 % añade entre 8 y 20 iteraciones, pero el PSNR no cambia en tres decimales. El motivo está en la gráfica de la derecha: el cambio absoluto por vuelta ya es menor que 0.5 niveles de gris hacia la iteración 10 y menor que 0.001 hacia la 25. El criterio relativo ε_a tarda más porque en píxeles casi negros un cambio mínimo es un porcentaje enorme. Por eso la parada por ε_a es conservadora.
+4. **Convergencia geométrica.** El cambio absoluto cae de forma casi lineal en escala logarítmica, como se espera de un método iterativo que converge. Con 8 vecinos cae más rápido.
+
+### Limitaciones
+
+- En bordes muy marcados queda un **punteado fino**: los píxeles originales se conservan exactos y los nuevos son un promedio de sus vecinos, así que alternan. Las métricas mejoran, pero a gran aumento el efecto se ve.
+- Es un promedio de vecinos (Laplace discreto), no un modelo de bordes: no recupera detalle que la foto reducida no tiene.
+- Las métricas dependen de cómo se reduce la foto (aquí, tomando 1 de cada 2 píxeles). Con otra reducción las cifras cambian.
+- En el modo **ampliar** no hay original contra la cual medir, por lo que no se calculan MSE, PSNR ni SSIM.
+
 ## Política de autoborrado
 
 | Qué | Vida |
