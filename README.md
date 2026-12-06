@@ -10,11 +10,43 @@ Amplía una foto 2× (experimental 3× y 4×) calculando los píxeles nuevos con
 
 ## Arquitectura
 
+```mermaid
+flowchart LR
+    U["Usuario / Navegador<br/>(perfil y foto en localStorage)"]
+    V["Vercel · CDN<br/>React 18 + Vite"]
+
+    subgraph R["Render · FastAPI (Python 3.12, Uvicorn)"]
+        direction TB
+        API["API REST<br/>/api/zoom · /runs · /convergence<br/>/scales · /refine · /history · /health"]
+        CORE["Núcleo numérico<br/>rejilla y máscara B · Gauss-Seidel (Numba)<br/>MSE · PSNR · SSIM · referencias OpenCV"]
+        SVC["Servicios<br/>experimentos · historial (SQLAlchemy)<br/>almacenamiento · política de limpieza"]
+        API --> CORE
+        API --> SVC
+    end
+
+    N[("Neon<br/>PostgreSQL")]
+    C[("Cloudinary<br/>fuente · resultado · capturas")]
+
+    GH["GitHub · rama main"]
+    CI["ci.yml<br/>ruff · pytest · build · commitlint"]
+    CL["cleanup.yml<br/>autoborrado cada hora"]
+    WU["warmup.yml<br/>ping antes de una demo"]
+
+    U -->|HTTPS| V
+    V -->|"API REST · CORS solo Vercel"| API
+    SVC -->|"PostgreSQL · DATABASE_URL"| N
+    SVC -->|"Archivos · CLOUDINARY_URL"| C
+    C -. "HTTP 307: capturas al navegador" .-> U
+
+    GH -. "push a main: despliegue" .-> V
+    GH -. "push a main: despliegue" .-> R
+    GH -. "pull requests" .-> CI
+    CL -. borra .-> N
+    CL -. borra .-> C
+    WU -. ping .-> R
 ```
-Vercel (React + Vite) ──► Render (FastAPI) ──► Neon (PostgreSQL: historial y metadatos)
-                                          └──► Cloudinary (fuente, resultado y capturas)
-GitHub Actions: CI en cada PR · autoborrado cada hora
-```
+
+Líneas continuas: peticiones y datos. Líneas punteadas: automatización (CI/CD, limpieza, despliegue).
 
 | Carpeta | Contenido |
 |---|---|
