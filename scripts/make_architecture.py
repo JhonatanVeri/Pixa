@@ -162,9 +162,9 @@ arrow("M1250,790 L1250,670", dashed=True, label="borra", lx=1250, ly=735, lw=56)
 arrow("M1480,790 L1480,760 L1585,760 L1585,250 L1540,250", dashed=True, label="borra", lx=1585, ly=500, lw=56)
 
 # ---------------------------------------------------------------- leyenda
-add(f'<path d="M60,970 L130,970" class="req" marker-end="url(#ar)"/>')
+add('<path d="M60,970 L130,970" class="req" marker-end="url(#ar)"/>')
 text(140, 975, "Peticiones y datos", 13, 400, MUTED)
-add(f'<path d="M330,970 L400,970" class="auto" marker-end="url(#ad)"/>')
+add('<path d="M330,970 L400,970" class="auto" marker-end="url(#ad)"/>')
 text(410, 975, "Automatización: CI/CD, despliegue, limpieza", 13, 400, MUTED)
 text(1600, 975, "Pixa · README", 13, 400, MUTED, "end")
 add("</svg>")
