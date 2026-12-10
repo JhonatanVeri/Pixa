@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import CompareSlider from './CompareSlider.jsx'
+import SizeCompare from './SizeCompare.jsx'
 import { imageUrl, pin } from '../api.js'
 import { fmt, METHOD_LABELS, SHORT_LABELS } from '../format.js'
 
@@ -40,6 +41,8 @@ export default function ResultPanel({ run }) {
       <p className="params-line mono">
         {run.params.scale}× · {run.params.vecinos} vecinos · ε<sub>s</sub> {run.params.eps_s} % · máx. {run.params.max_iter} it. · {run.params.channel === 'rgb' ? 'RGB' : 'grises'} · modo {run.mode}
       </p>
+
+      <SizeCompare run={run} />
 
       <div className="row" style={{ marginBottom: 12 }}>
         {[['Izquierda', left, setLeft], ['Derecha', right, setRight]].map(([label, val, set]) => (
@@ -88,7 +91,10 @@ export default function ResultPanel({ run }) {
             </table>
           </div>
           {bestKey !== 'gs' ? (
-            <div className="note warn"><b>En esta prueba {SHORT_LABELS[bestKey]} superó a Gauss-Seidel.</b> Es un resultado válido: Gauss-Seidel no siempre gana. Pruébalo con otra foto, 8 vecinos o más iteraciones y discútanlo en el análisis.</div>
+            <div className="note">
+              <b>En esta prueba {SHORT_LABELS[bestKey]} obtuvo el mejor PSNR.</b> Es un resultado válido: esos métodos están pensados para ampliar.
+              {m.gs.psnr > m.nearest.psnr && <> Gauss-Seidel supera al pixelado por {fmt(m.gs.psnr - m.nearest.psnr, 2)} dB.</>}
+            </div>
           ) : (
             <div className="note"><b>Gauss-Seidel obtuvo el mejor PSNR en esta prueba.</b> Con ≥ 30 dB se considera una buena reconstrucción, y ≥ 40 dB excelente.</div>
           )}
