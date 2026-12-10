@@ -5,7 +5,7 @@ import cv2
 import numpy as np
 
 MAX_SIDE = int(os.environ.get("MAX_SIDE", 600))   # lado maximo de la foto de entrada (Render gratis: 512 MB)
-MAX_OUT_PIXELS = 4_000_000
+MAX_OUT_PIXELS = 1_500_000  # con mas, el pico de memoria pasa de los 512 MB de Render
 
 
 def decode(data: bytes) -> np.ndarray:

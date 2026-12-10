@@ -121,7 +121,7 @@ def _prepare(src: Source, scale: int, channel: str):
         small = data
         h, w = small.shape[:2]
         if h * w * scale * scale > imaging.MAX_OUT_PIXELS:
-            raise ApiError("La imagen ampliada superaria 4 millones de pixeles; usa una foto mas pequena o menos escala")
+            raise ApiError("La imagen ampliada superaria 1.5 millones de pixeles; usa una foto mas pequena o menos escala")
     return ref, np.ascontiguousarray(small)
 
 
