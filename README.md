@@ -104,37 +104,38 @@ Genera en `resultados/`: `tabla.csv` y `tabla.md` (todas las corridas), `converg
 | Foto | Método | MSE | PSNR (dB) | SSIM |
 |---|---|---:|---:|---:|
 | astronauta | Pixelado (vecino más cercano) | 224.91 | 24.61 | 0.876 |
-| astronauta | Bilineal (OpenCV) | 142.71 | 26.59 | 0.904 |
-| astronauta | Bicúbica (OpenCV) | 144.10 | 26.54 | 0.910 |
+| astronauta | Bilineal (OpenCV) | 72.86 | 29.51 | 0.945 |
+| astronauta | Bicúbica (OpenCV) | 64.45 | 30.04 | 0.951 |
 | astronauta | **Gauss-Seidel, 4 vecinos** | **95.06** | **28.35** | **0.927** |
 | astronauta | Gauss-Seidel, 8 vecinos | 116.39 | 27.47 | 0.911 |
 | cafe | Pixelado (vecino más cercano) | 195.84 | 25.21 | 0.792 |
-| cafe | Bilineal (OpenCV) | 123.08 | 27.23 | 0.832 |
-| cafe | Bicúbica (OpenCV) | 132.46 | 26.91 | 0.834 |
+| cafe | Bilineal (OpenCV) | 74.64 | 29.40 | 0.892 |
+| cafe | Bicúbica (OpenCV) | 72.69 | 29.52 | 0.896 |
 | cafe | **Gauss-Seidel, 4 vecinos** | **85.20** | **28.83** | **0.879** |
 | cafe | Gauss-Seidel, 8 vecinos | 95.59 | 28.33 | 0.867 |
 
-(Gauss-Seidel con ε_s = 0.01 %. OpenCV se usa solo como referencia.)
+(Gauss-Seidel con ε_s = 0.01 %. OpenCV se usa solo como referencia, alineado a la misma rejilla: el píxel pequeño (i, j) cae en (2i, 2j).)
 
 ### Efecto de la tolerancia ε_s (4 vecinos)
 
 | Foto | ε_s | Iteraciones | Tiempo (s) | PSNR (dB) |
 |---|---:|---:|---:|---:|
-| astronauta | 1 % | 52 | 0.74 | 28.351 |
-| astronauta | 0.1 % | 63 | 0.36 | 28.351 |
-| astronauta | 0.01 % | 72 | 0.40 | 28.351 |
-| cafe | 1 % | 13 | 0.03 | 28.827 |
-| cafe | 0.1 % | 17 | 0.05 | 28.827 |
-| cafe | 0.01 % | 21 | 0.07 | 28.827 |
+| astronauta | 1 % | 52 | 1.00 | 28.351 |
+| astronauta | 0.1 % | 63 | 0.57 | 28.351 |
+| astronauta | 0.01 % | 72 | 0.61 | 28.351 |
+| cafe | 1 % | 13 | 0.05 | 28.827 |
+| cafe | 0.1 % | 17 | 0.06 | 28.827 |
+| cafe | 0.01 % | 21 | 0.08 | 28.827 |
 
-El primer tiempo de cada corrida incluye la compilación de Numba, por eso no es comparable con los demás.
+Los tiempos dependen del equipo y de la carga del momento; el primero puede incluir además la preparación de Numba.
 
 ![Convergencia](resultados/convergencia_astronauta.png)
 ![Comparación](resultados/comparacion_astronauta.png)
 
 ### Qué se observa
 
-1. **Mejora medible.** Gauss-Seidel supera al pixelado en 3.6 a 3.7 dB de PSNR y a bilineal y bicúbica en 1.6 a 1.8 dB, con mejor SSIM, en las dos fotos.
+1. **Mejora clara frente al pixelado.** Gauss-Seidel supera al vecino más cercano en 3.6 a 3.7 dB de PSNR, con mejor SSIM, en las dos fotos.
+   La bilineal y la bicúbica quedan por encima de Gauss-Seidel (0.6 a 1.7 dB): ponderan según la distancia y están pensadas para ampliar.
 2. **4 vecinos supera a 8.** Con 8, el promedio incluye las diagonales y suaviza más; en estas fotos eso aleja el resultado de la original (0.5 a 0.9 dB menos), aunque converge en menos iteraciones.
 3. **La tolerancia cambia las iteraciones, no la imagen.** Bajar ε_s de 1 % a 0.01 % añade entre 8 y 20 iteraciones, pero el PSNR no cambia en tres decimales. El motivo está en la gráfica de la derecha: el cambio absoluto por vuelta ya es menor que 0.5 niveles de gris hacia la iteración 10 y menor que 0.001 hacia la 25. El criterio relativo ε_a tarda más porque en píxeles casi negros un cambio mínimo es un porcentaje enorme. Por eso la parada por ε_a es conservadora.
 4. **Convergencia geométrica.** El cambio absoluto cae de forma casi lineal en escala logarítmica, como se espera de un método iterativo que converge. Con 8 vecinos cae más rápido.
