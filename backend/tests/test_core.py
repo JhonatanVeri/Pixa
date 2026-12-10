@@ -54,6 +54,16 @@ def test_gs_beats_nearest_on_smooth_image():
     assert evaluate(ref, gs)["mse"] < evaluate(ref, near)["mse"]
 
 
+@pytest.mark.parametrize("method", ["nearest", "bilinear", "bicubic"])
+@pytest.mark.parametrize("s", [2, 3, 4])
+def test_references_use_same_grid_as_gs(method, s):
+    """Cada pixel pequeno (i, j) debe quedar intacto en (s*i, s*j), como en la rejilla de GS."""
+    small = np.random.default_rng(0).integers(0, 256, (9, 7, 3), dtype=np.uint8)
+    big = reference_zoom(small, s, method)
+    assert big.shape == (9 * s, 7 * s, 3)
+    assert np.array_equal(big[::s, ::s], small)
+
+
 def test_eight_neighbours_runs():
     U, B = build_grid(smooth_image(16, 16), 3)
     r = gauss_seidel(U, B, eps_s=0.1, max_iter=500, vecinos=8)
