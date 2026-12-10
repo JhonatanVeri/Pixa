@@ -1,6 +1,7 @@
 import { BoltIcon, ChartIcon, ShieldIcon, SparkIcon } from './Icons.jsx'
 import PhotoPicker from './PhotoPicker.jsx'
 import RunBar from './RunBar.jsx'
+import SizePicker from './SizePicker.jsx'
 
 const FEATURES = [
   ['g', ChartIcon, 'Gauss-Seidel propio', 'Método iterativo programado desde cero, sin interpolación de OpenCV.'],
@@ -9,7 +10,7 @@ const FEATURES = [
   ['b', ShieldIcon, 'Tu privacidad primero', 'Tus fotos se eliminan automáticamente a las 24 h.'],
 ]
 
-export default function HomePage({ params, file, setFile, sample, setSample, ready, loading, onRun, onCancel, goSettings }) {
+export default function HomePage({ params, setParams, file, setFile, sample, setSample, ready, loading, onRun, onCancel, goSettings }) {
   return (
     <div className="home">
       <div>
@@ -21,10 +22,11 @@ export default function HomePage({ params, file, setFile, sample, setSample, rea
 
         <section className="dropcard" aria-label="Subir foto">
           <PhotoPicker {...{ file, setFile, sample, setSample }} />
+          <SizePicker {...{ params, setParams, file, sample }} />
           <RunBar {...{ ready, loading, onRun, onCancel }} />
           <p className="params-summary">
-            Ajustes: {params.scale}× · {params.vecinos} vecinos · ε<sub>s</sub> {params.eps_s} % · {params.channel === 'rgb' ? 'RGB' : 'grises'} ·{' '}
-            modo {params.mode}. <button className="linkbtn" onClick={goSettings}>Cambiar</button>
+            Ajustes: {params.scale}× · {params.vecinos} vecinos · ε<sub>s</sub> {params.eps_s} % · {params.channel === 'rgb' ? 'RGB' : 'grises'}.{' '}
+            <button className="linkbtn" onClick={goSettings}>Cambiar</button>
           </p>
         </section>
 

@@ -132,7 +132,7 @@ export default function App() {
         )}
 
         {page === 'home' && (
-          <HomePage {...{ params, file, setFile, sample, setSample, ready, loading, onRun, onCancel }} goSettings={() => setPage('settings')} />
+          <HomePage {...{ params, setParams, file, setFile, sample, setSample, ready, loading, onRun, onCancel }} goSettings={() => setPage('settings')} />
         )}
 
         {page !== 'home' && (
