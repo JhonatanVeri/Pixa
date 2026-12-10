@@ -6,7 +6,10 @@ import { fmt, METHOD_LABELS, SHORT_LABELS } from '../format.js'
 
 export default function ResultPanel({ run }) {
   const m = run.metrics
-  const options = ['nearest', 'bilinear', 'bicubic', 'gs', ...(m ? ['original', 'error_gs', 'error_nearest'] : [])]
+  // El original siempre se puede elegir: al ampliar, es la foto tal como se subió ('small').
+  const original = m ? 'original' : 'small'
+  const options = [original, 'nearest', 'bilinear', 'bicubic', 'gs', ...(m ? ['error_gs', 'error_nearest'] : [])]
+  const label = (k) => (k === original ? 'Original' : METHOD_LABELS[k])
   const [left, setLeft] = useState('nearest')
   const [right, setRight] = useState('gs')
   const [open, setOpen] = useState(false)
@@ -45,18 +48,18 @@ export default function ResultPanel({ run }) {
       <SizeCompare run={run} />
 
       <div className="row" style={{ marginBottom: 12 }}>
-        {[['Izquierda', left, setLeft], ['Derecha', right, setRight]].map(([label, val, set]) => (
-          <div className="field" key={label} style={{ margin: 0 }}>
-            <label htmlFor={`sel-${label}`}>{label}</label>
-            <select id={`sel-${label}`} value={val} onChange={(e) => set(e.target.value)}>
-              {options.map((o) => <option key={o} value={o}>{METHOD_LABELS[o]}</option>)}
+        {[['Izquierda', left, setLeft], ['Derecha', right, setRight]].map(([side, val, set]) => (
+          <div className="field" key={side} style={{ margin: 0 }}>
+            <label htmlFor={`sel-${side}`}>{side}</label>
+            <select id={`sel-${side}`} value={val} onChange={(e) => set(e.target.value)}>
+              {options.map((o) => <option key={o} value={o}>{label(o)}</option>)}
             </select>
           </div>
         ))}
       </div>
       <CompareSlider
         left={imageUrl(run.id, left)} right={imageUrl(run.id, right)}
-        leftLabel={METHOD_LABELS[left]} rightLabel={METHOD_LABELS[right]}
+        leftLabel={label(left)} rightLabel={label(right)}
       />
 
       <div className="row" style={{ marginTop: 14 }}>

@@ -158,7 +158,7 @@ export default function App() {
               ))}
             </div>
             <div className="card" role="tabpanel" id="panel" aria-labelledby={`tab-${tab}`}>
-              {tab === 'result' && <ResultPanel run={run} />}
+              {tab === 'result' && <ResultPanel key={run.id} run={run} />}
               {tab === 'iter' && <IterationsPanel run={run} />}
               {tab === 'conv' && <ConvergencePanel run={run} />}
               {tab === 'scales' && <ScalesPanel run={run} />}
