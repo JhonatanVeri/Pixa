@@ -142,6 +142,7 @@ Los tiempos dependen del equipo y de la carga del momento; el primero puede incl
 
 ### Limitaciones
 
+- La imagen ampliada no puede superar **1.5 millones de píxeles**, para no agotar la memoria del servidor. Si se excede, usa una foto más pequeña o un factor menor.
 - En bordes muy marcados queda un **punteado fino**: los píxeles originales se conservan exactos y los nuevos son un promedio de sus vecinos, así que alternan. Las métricas mejoran, pero a gran aumento el efecto se ve.
 - Es un promedio de vecinos (Laplace discreto), no un modelo de bordes: no recupera detalle que la foto reducida no tiene.
 - Las métricas dependen de cómo se reduce la foto (aquí, tomando 1 de cada 2 píxeles). Con otra reducción las cifras cambian.
