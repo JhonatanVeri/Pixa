@@ -73,6 +73,46 @@ Líneas continuas: peticiones y datos. Líneas punteadas: automatización (CI/CD
 | `scripts/cleanup.py` | Autoborrado (lo ejecuta GitHub Actions) |
 | `.github/workflows` | `ci.yml`, `cleanup.yml`, `warmup.yml` |
 
+## Modelo entidad-relación
+
+```mermaid
+erDiagram
+    experiments {
+        integer id PK
+        varchar run_id
+        datetime created_at
+        varchar kind
+        varchar image
+        varchar mode
+        integer src_w
+        integer src_h
+        integer out_w
+        integer out_h
+        integer scale
+        varchar channel
+        integer vecinos
+        float eps_s
+        integer max_iter
+        integer iterations
+        boolean converged
+        float time_s
+        float unknown_pct
+        float mse
+        float psnr
+        float ssim
+        float nearest_mse
+        float nearest_psnr
+        float bilinear_mse
+        float bilinear_psnr
+        text summary_json
+        datetime expires_at
+        datetime snaps_expires_at
+        boolean snaps_deleted
+        varchar status
+        boolean pinned
+    }
+```
+
 ## Desarrollo local
 
 ```bash
