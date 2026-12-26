@@ -4,8 +4,9 @@ import { fmt } from '../format.js'
 
 export default function HistoryPanel({ refreshKey, query = '' }) {
   const [rows, setRows] = useState([])
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const load = () => getHistory().then(setRows).catch((e) => setError(e.message))
+  const load = () => getHistory().then(setRows).catch((e) => setError(e.message)).finally(() => setLoading(false))
   useEffect(() => { load() }, [refreshKey])
 
   const shown = query ? rows.filter((r) => r.image.toLowerCase().includes(query.toLowerCase())) : rows
@@ -24,7 +25,9 @@ export default function HistoryPanel({ refreshKey, query = '' }) {
         <button className="btn ghost danger inline" style={{ flex: '0 0 auto' }} disabled={!rows.length} onClick={clear}>Borrar historial</button>
       </div>
       {error && <div className="error">{error}</div>}
-      {shown.length === 0 ? <div className="empty">{rows.length ? 'Ninguna imagen coincide con la búsqueda.' : 'Aún no hay experimentos.'}</div> : (
+      {loading ? (
+        <div role="status" aria-label="Cargando historial">{[1, 2, 3, 4].map((i) => <div key={i} className="skeleton row-skeleton" />)}</div>
+      ) : shown.length === 0 ? <div className="empty">{rows.length ? 'Ninguna imagen coincide con la búsqueda.' : 'Aún no hay experimentos.'}</div> : (
         <div className="scroll"><table>
           <thead><tr><th>Fecha</th><th>Imagen</th><th>Tipo</th><th>Salida</th><th>Esc.</th><th>Vec.</th><th>ε<sub>s</sub></th><th>Iter.</th><th>t (s)</th><th>MSE</th><th>PSNR</th><th>SSIM</th></tr></thead>
           <tbody>{shown.map((r) => (

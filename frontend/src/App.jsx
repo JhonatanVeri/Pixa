@@ -13,6 +13,7 @@ import ScalesPanel from './components/ScalesPanel.jsx'
 import Sidebar from './components/Sidebar.jsx'
 import TheoryPanel from './components/TheoryPanel.jsx'
 import ThemeToggle from './components/ThemeToggle.jsx'
+import Toast from './components/Toast.jsx'
 import useTheme from './useTheme.js'
 import useProfile from './useProfile.js'
 import Avatar from './components/Avatar.jsx'
@@ -122,8 +123,9 @@ export default function App() {
           {loading && (
             <div className="status"><span className="spinner" />Calculando Gauss-Seidel…{slow && ' El servidor gratuito puede estar despertando; puede tardar hasta 1 minuto.'}</div>
           )}
-          {!loading && done && <div className="status ok" role="status">✔ {done}</div>}
+          {loading && <div className="skeleton result-skeleton" aria-hidden="true" />}
         </div>
+        <Toast message={loading ? '' : done} success={done.startsWith('Listo')} onClose={() => setDone('')} />
         {error && (
           <div className="error" role="alert">
             <span>{error}</span>
