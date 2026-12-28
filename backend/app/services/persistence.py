@@ -7,7 +7,7 @@ Si el servidor se reinicia (Render gratis), una corrida se reconstruye desde la 
 from datetime import timedelta
 from typing import Optional
 
-from . import cleanup, history, imaging, runs
+from . import cleanup, history, imaging, limits, runs
 from .storage import get_storage
 
 
@@ -58,6 +58,12 @@ def load_run(run_id: str) -> runs.Run:
     run = runs.peek(run_id)
     if run is not None:
         return run
+    with limits.turn():
+        # Otra peticion pudo reconstruirla mientras esperaba el turno
+        return runs.peek(run_id) or _rebuild(run_id)
+
+
+def _rebuild(run_id: str) -> runs.Run:
     row = history.get_row(run_id)
     if row is None:
         raise KeyError("Corrida no encontrada")

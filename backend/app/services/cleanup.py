@@ -23,6 +23,7 @@ PIN_DAYS = int(os.environ.get("PIN_DAYS", 14))
 MAX_PINNED = int(os.environ.get("MAX_PINNED", 30))
 METRICS_DAYS = int(os.environ.get("METRICS_DAYS", 90))
 MAX_STORAGE_MB = float(os.environ.get("MAX_STORAGE_MB", 500))
+MAX_CAP_DELETES = 50   # por ejecucion: un calculo de uso erroneo no puede vaciar el almacen
 
 E = history.experiments
 
@@ -63,20 +64,21 @@ def run_cleanup(dry_run: bool = False, orphans: bool = False, now=None) -> dict:
 
     # Tope de almacenamiento: lo mas antiguo primero, sin tocar lo fijado.
     limit = MAX_STORAGE_MB * 1024 * 1024
-    usage = st.usage_bytes()
+    sizes = st.sizes()
+    usage = sum(sizes.values())
     if usage > limit:
         with eng.connect() as con:
             candidates = [r[0] for r in con.execute(select(E.c.run_id).where(
                 E.c.status == "active", E.c.pinned.is_(False)).order_by(E.c.created_at))]
         for rid in candidates:
-            if usage <= limit:
+            if usage <= limit or len(rep["cap_deleted"]) >= MAX_CAP_DELETES:
                 break
             rep["cap_deleted"].append(rid)
+            usage -= sizes.get(rid, 0)   # el almacen tarda en actualizar sus cifras
             if not dry_run:
                 st.delete_run(rid)
                 with eng.begin() as con:
                     con.execute(update(E).where(E.c.run_id == rid).values(status="expired", snaps_deleted=True))
-                usage = st.usage_bytes()
     rep["usage_mb"] = round(usage / 1024 / 1024, 2)
 
     if orphans:
