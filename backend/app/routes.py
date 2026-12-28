@@ -1,9 +1,11 @@
 """Endpoints REST de la API."""
+import hashlib
+import re
 from datetime import timedelta
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
@@ -15,6 +17,13 @@ SAMPLES_DIR = Path(__file__).resolve().parents[2] / "imagenes_prueba"
 IMAGE_NAMES = {
     "original", "small", "nearest", "bilinear", "bicubic", "gs", "mask", "error_gs", "error_nearest",
 }
+
+
+def owner_id(x_pixa_owner: str = Header("")) -> Optional[str]:
+    """Identificador anonimo que genera cada navegador. Se guarda solo su huella."""
+    if not re.fullmatch(r"[0-9a-f]{32}", x_pixa_owner):
+        return None
+    return hashlib.sha256(x_pixa_owner.encode()).hexdigest()
 
 
 def _run(run_id: str) -> runs.Run:
@@ -69,6 +78,7 @@ async def zoom(
     max_iter: int = Form(1000),
     vecinos: int = Form(4),
     channel: str = Form("rgb"),
+    owner: Optional[str] = Depends(owner_id),
 ):
     if file is not None and file.filename:
         data, name = await file.read(), file.filename
@@ -83,7 +93,7 @@ async def zoom(
         raise HTTPException(413, "La imagen supera 15 MB")
     src = _guard(runs.make_source, name, data, mode)
     run = _guard(runs.execute, src, scale, eps_s, max_iter, vecinos, channel)
-    return persistence.persist(run, runs.summary(run))
+    return persistence.persist(run, runs.summary(run), owner)
 
 
 @router.get("/runs/{run_id}")
@@ -121,9 +131,9 @@ class PinBody(BaseModel):
 
 
 @router.post("/runs/{run_id}/pin")
-def pin(run_id: str, body: PinBody):
+def pin(run_id: str, body: PinBody, owner: Optional[str] = Depends(owner_id)):
     row = history.get_row(run_id)
-    if row is None or row["status"] != "active":
+    if row is None or row["status"] != "active" or not owner or row["owner"] != owner:
         raise HTTPException(404, "Corrida no disponible")
     if body.pinned and not row["pinned"] and history.count_pinned() >= cleanup.MAX_PINNED:
         raise HTTPException(409, f"Ya hay {cleanup.MAX_PINNED} resultados fijados; desfija alguno primero")
@@ -139,11 +149,11 @@ class RefineBody(BaseModel):
 
 
 @router.post("/runs/{run_id}/refine")
-def refine(run_id: str, body: RefineBody):
+def refine(run_id: str, body: RefineBody, owner: Optional[str] = Depends(owner_id)):
     parent = _run(run_id)
     p = parent.params
     run = _guard(runs.execute, parent.source, p["scale"], body.eps_s, body.max_iter, body.vecinos, p["channel"], parent)
-    return persistence.persist(run, runs.summary(run))
+    return persistence.persist(run, runs.summary(run), owner)
 
 
 class ToleranceBody(BaseModel):
@@ -177,19 +187,19 @@ def scales(run_id: str, body: ScalesBody):
 
 
 @router.get("/history")
-def get_history():
-    return history.list_all()
+def get_history(owner: Optional[str] = Depends(owner_id)):
+    return history.list_owned(owner)
 
 
 @router.delete("/history")
-def delete_history():
-    history.clear()
+def delete_history(owner: Optional[str] = Depends(owner_id)):
+    persistence.delete_owned(owner)
     return {"ok": True}
 
 
 @router.get("/history/export")
-def export_history(format: str = "csv"):
+def export_history(format: str = "csv", owner: Optional[str] = Depends(owner_id)):
     if format not in ("csv", "xlsx"):
         raise HTTPException(400, "format debe ser csv o xlsx")
-    content, mime, filename = history.export(format)
+    content, mime, filename = history.export(format, owner)
     return Response(content, media_type=mime, headers={"Content-Disposition": f'attachment; filename="{filename}"'})

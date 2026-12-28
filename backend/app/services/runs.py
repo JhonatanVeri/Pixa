@@ -59,6 +59,11 @@ def put(run: Run) -> None:
             _RUNS.popitem(last=False)
 
 
+def forget(run_id: str) -> None:
+    """Saca la corrida de la memoria."""
+    _RUNS.pop(run_id, None)
+
+
 def peek(run_id: str) -> Optional[Run]:
     """Corrida en memoria (o None)."""
     with _LOCK:
@@ -181,7 +186,7 @@ def execute(src: Source, scale: int, eps_s: float, max_iter: int, vecinos: int, 
         "unknown_pct": round(100 * unknown_count(B) / B.size, 2),
     }
     run = Run(
-        id=run_id or uuid.uuid4().hex[:12], source=src,
+        id=run_id or uuid.uuid4().hex, source=src,
         params={"scale": scale, "eps_s": eps_s, "max_iter": max_iter, "vecinos": vecinos, "channel": channel},
         info=info, metrics=metrics, history=[round(h, 6) for h in res["history"]],
         iterations=res["iterations"], converged=res["converged"], time=round(res["time"], 4),
