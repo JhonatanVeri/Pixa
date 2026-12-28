@@ -7,10 +7,12 @@ import os
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from .routes import router
+from .services.limits import Busy
 
 app = FastAPI(title="Pixa API", version="1.0.0",
               description="Variacion 4: ampliacion de imagenes sin pixelado resolviendo Gauss-Seidel")
@@ -23,6 +25,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(router)
+
+
+@app.exception_handler(Busy)
+def busy(request, exc):
+    return JSONResponse({"detail": "El servidor está ocupado. Intenta de nuevo en un minuto."}, status_code=429,
+                        headers={"Retry-After": "60"})
 
 DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 if DIST.exists():

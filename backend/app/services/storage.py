@@ -9,7 +9,7 @@ import os
 import shutil
 import urllib.request
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 ENV = os.environ.get("ZOOMGS_ENV", "dev")
 PREFIX = f"zoomgs/{ENV}"
@@ -48,8 +48,9 @@ class LocalStorage:
         for p in (self.root / run_id).glob("iter_*"):
             p.unlink(missing_ok=True)
 
-    def usage_bytes(self) -> int:
-        return sum(p.stat().st_size for p in self.root.rglob("*") if p.is_file()) if self.root.exists() else 0
+    def sizes(self) -> Dict[str, int]:
+        """Bytes que ocupa cada corrida."""
+        return {r: sum(p.stat().st_size for p in (self.root / r).rglob("*") if p.is_file()) for r in self.list_run_ids()}
 
     def list_run_ids(self) -> List[str]:
         return [p.name for p in self.root.iterdir() if p.is_dir()] if self.root.exists() else []
@@ -93,20 +94,21 @@ class CloudinaryStorage:
     def delete_snapshots(self, run_id: str) -> None:
         self.api.delete_resources_by_prefix(f"{PREFIX}/{run_id}/iter_", invalidate=True)
 
-    def usage_bytes(self) -> int:
-        return int(self.api.usage().get("storage", {}).get("usage", 0))
-
-    def list_run_ids(self) -> List[str]:
-        ids, cursor = set(), None
+    def sizes(self) -> Dict[str, int]:
+        """Bytes que ocupa cada corrida, contando solo las carpetas de este proyecto y entorno."""
+        sizes, cursor = {}, None
         while True:
             res = self.api.resources(type="upload", prefix=PREFIX + "/", max_results=500, next_cursor=cursor)
             for r in res.get("resources", []):
                 parts = r["public_id"].split("/")
                 if len(parts) >= 4:
-                    ids.add(parts[2])
+                    sizes[parts[2]] = sizes.get(parts[2], 0) + int(r.get("bytes", 0))
             cursor = res.get("next_cursor")
             if not cursor:
-                return sorted(ids)
+                return sizes
+
+    def list_run_ids(self) -> List[str]:
+        return sorted(self.sizes())
 
 
 _storage = None

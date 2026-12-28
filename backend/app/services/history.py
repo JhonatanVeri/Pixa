@@ -155,9 +155,16 @@ def delete_row(run_id: str) -> None:
         con.execute(delete(experiments).where(experiments.c.run_id == run_id))
 
 
+def _texto_seguro(v):
+    """Excel ejecuta como formula el texto que empieza asi (p. ej. el nombre de un archivo)."""
+    if isinstance(v, str) and v.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return "'" + v
+    return v
+
+
 def export(fmt: str, owner: Optional[str]) -> tuple:
     rows = list_owned(owner)
-    data = [[r.get(c) for c in EXPORT_COLUMNS] for r in rows]
+    data = [[_texto_seguro(r.get(c)) for c in EXPORT_COLUMNS] for r in rows]
     if fmt == "xlsx":
         from openpyxl import Workbook
 
