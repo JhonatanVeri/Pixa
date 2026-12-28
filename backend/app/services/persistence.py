@@ -15,7 +15,7 @@ class Expired(Exception):
     pass
 
 
-def persist(run: runs.Run, summ: dict) -> dict:
+def persist(run: runs.Run, summ: dict, owner: Optional[str] = None) -> dict:
     st = get_storage()
     now = history.now()
     st.put(run.id, "source", imaging.encode(run.source.rgb))
@@ -26,8 +26,19 @@ def persist(run: runs.Run, summ: dict) -> dict:
         summ,
         expires_at=now + timedelta(hours=cleanup.TTL_HOURS),
         snaps_expires_at=now + timedelta(hours=cleanup.SNAP_TTL_HOURS),
+        owner=owner,
     )
     return with_meta(summ)
+
+
+def delete_owned(owner: Optional[str]) -> None:
+    """Borra las fotos y el historial de un navegador, y solo los suyos."""
+    st = get_storage()
+    for row in history.list_owned(owner):
+        # Primero las fotos: si el almacen falla, la fila queda y se puede reintentar
+        st.delete_run(row["run_id"])
+        runs.forget(row["run_id"])
+        history.delete_row(row["run_id"])
 
 
 def with_meta(summ: dict) -> dict:

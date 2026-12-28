@@ -12,7 +12,8 @@ from pathlib import Path
 from typing import Optional
 
 from sqlalchemy import (Boolean, Column, DateTime, Float, Integer, MetaData, String, Table, Text,
-                        create_engine, delete, func, insert, select, update)
+                        create_engine, delete, func, insert, inspect, select, text,
+                        update)
 
 DEFAULT_SQLITE = Path(__file__).resolve().parents[2] / "data" / "history.db"
 _engine = None
@@ -37,6 +38,7 @@ experiments = Table(
     Column("snaps_deleted", Boolean, default=False),
     Column("status", String(10), default="active"),     # active | expired
     Column("pinned", Boolean, default=False),
+    Column("owner", String(64), index=True),                  # huella del navegador que la creo
 )
 
 EXPORT_COLUMNS = [
@@ -68,6 +70,10 @@ def engine():
     if _engine is None:
         _engine = create_engine(_url(), pool_pre_ping=True, pool_recycle=240)  # Neon se suspende al estar inactivo
         metadata.create_all(_engine)
+        # create_all no toca tablas que ya existen: las bases anteriores no tienen la columna
+        if "owner" not in {c["name"] for c in inspect(_engine).get_columns("experiments")}:
+            with _engine.begin() as con:
+                con.execute(text("ALTER TABLE experiments ADD COLUMN owner VARCHAR(64)"))
     return _engine
 
 
@@ -79,7 +85,7 @@ def reset_engine():
     _engine = None
 
 
-def record(summary: dict, expires_at: datetime, snaps_expires_at: datetime) -> None:
+def record(summary: dict, expires_at: datetime, snaps_expires_at: datetime, owner: Optional[str] = None) -> None:
     m = summary.get("metrics") or {}
     gs, ne, bi = m.get("gs", {}), m.get("nearest", {}), m.get("bilinear", {})
     p, i = summary["params"], summary["info"]
@@ -92,7 +98,7 @@ def record(summary: dict, expires_at: datetime, snaps_expires_at: datetime) -> N
         mse=gs.get("mse"), psnr=gs.get("psnr"), ssim=gs.get("ssim"),
         nearest_mse=ne.get("mse"), nearest_psnr=ne.get("psnr"), bilinear_mse=bi.get("mse"), bilinear_psnr=bi.get("psnr"),
         summary_json=json.dumps(summary), expires_at=expires_at, snaps_expires_at=snaps_expires_at,
-        snaps_deleted=False, status="active", pinned=False,
+        snaps_deleted=False, status="active", pinned=False, owner=owner,
     )
     with engine().begin() as con:
         con.execute(insert(experiments).values(**values))
@@ -106,10 +112,15 @@ def _row_dict(row, columns) -> dict:
     return d
 
 
-def list_all() -> list:
+def list_owned(owner: Optional[str]) -> list:
+    """Experimentos de un navegador; sin identificador no se devuelve nada."""
+    if not owner:
+        return []
     cols = [experiments.c[c] for c in PUBLIC_COLUMNS]
     with engine().connect() as con:
-        rows = con.execute(select(*cols).order_by(experiments.c.id.desc())).fetchall()
+        rows = con.execute(
+            select(*cols).where(experiments.c.owner == owner).order_by(experiments.c.id.desc())
+        ).fetchall()
     return [_row_dict(r, PUBLIC_COLUMNS) for r in rows]
 
 
@@ -139,8 +150,13 @@ def clear() -> None:
         con.execute(delete(experiments))
 
 
-def export(fmt: str) -> tuple:
-    rows = list_all()
+def delete_row(run_id: str) -> None:
+    with engine().begin() as con:
+        con.execute(delete(experiments).where(experiments.c.run_id == run_id))
+
+
+def export(fmt: str, owner: Optional[str]) -> tuple:
+    rows = list_owned(owner)
     data = [[r.get(c) for c in EXPORT_COLUMNS] for r in rows]
     if fmt == "xlsx":
         from openpyxl import Workbook

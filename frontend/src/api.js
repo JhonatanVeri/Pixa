@@ -5,6 +5,26 @@ const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 const NETWORK_MSG =
   'No se pudo conectar con el servidor. Si lleva un rato sin usarse, el plan gratuito puede tardar cerca de un minuto en despertar: reintenta en unos segundos.'
 
+// Identificador anonimo de este navegador: el historial y sus fotos son solo suyos.
+function newOwner() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+let owner
+function ownerId() {
+  if (owner) return owner
+  try {
+    owner = localStorage.getItem('pixa-owner')
+    if (!owner) localStorage.setItem('pixa-owner', (owner = newOwner()))
+  } catch {
+    owner = owner || newOwner() // sin almacenamiento, dura lo que dure la pestaña
+  }
+  return owner
+}
+
+const send = (url, options = {}) =>
+  fetch(BASE + url, { ...options, headers: { ...options.headers, 'X-Pixa-Owner': ownerId() } })
+
 async function parse(res) {
   if (!res.ok) {
     let detail = res.statusText
@@ -23,7 +43,7 @@ async function parse(res) {
 
 // Convierte los fallos de red en un mensaje comprensible; deja pasar las cancelaciones.
 const request = (url, options) =>
-  fetch(BASE + url, options)
+  send(url, options)
     .catch((e) => {
       if (e.name === 'AbortError') throw e
       throw new Error(NETWORK_MSG)
@@ -45,4 +65,15 @@ export const clearHistory = () => request('/api/history', { method: 'DELETE' })
 export const imageUrl = (id, name) => `${BASE}/api/runs/${id}/image/${name}`
 export const iterUrl = (id, k) => `${BASE}/api/runs/${id}/iter/${k}`
 export const sampleUrl = (name) => `${BASE}/api/samples/${encodeURIComponent(name)}`
-export const exportUrl = (fmt) => `${BASE}/api/history/export?format=${fmt}`
+// La descarga pasa por fetch porque un enlace no puede enviar el identificador
+export async function downloadHistory(fmt) {
+  const res = await send(`/api/history/export?format=${fmt}`).catch(() => {
+    throw new Error(NETWORK_MSG)
+  })
+  if (!res.ok) return parse(res)
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(await res.blob())
+  link.download = `historial.${fmt}`
+  link.click()
+  URL.revokeObjectURL(link.href)
+}

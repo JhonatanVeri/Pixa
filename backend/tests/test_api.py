@@ -9,11 +9,13 @@ os.environ["ZOOMGS_MEDIA"] = os.path.join(_TMP, "media")
 import numpy as np
 from fastapi.testclient import TestClient
 from PIL import Image
+from sqlalchemy import MetaData, Table, create_engine
 
 from app.main import app
-from app.services import runs
+from app.services import history, runs
+from app.services.storage import get_storage
 
-client = TestClient(app)
+client = TestClient(app, headers={"X-Pixa-Owner": "a" * 32})
 
 
 def photo_bytes(h=96, w=96):
@@ -101,3 +103,39 @@ def test_health_informa_almacenamiento_y_base_de_datos():
     assert body["status"] == "ok"
     assert body["storage"] in ("local", "cloudinary", "error")
     assert body["db"] in ("sqlite", "postgresql")
+
+
+def test_cada_navegador_ve_y_borra_solo_lo_suyo():
+    mia = post_zoom().json()
+    otro = TestClient(app, headers={"X-Pixa-Owner": "b" * 32})
+    anonimo = TestClient(app)
+    for ajeno in (otro, anonimo):
+        assert ajeno.get("/api/history").json() == []
+        assert mia["id"].encode() not in ajeno.get("/api/history/export?format=csv").content
+        assert ajeno.post(f"/api/runs/{mia['id']}/pin", json={"pinned": True}).status_code == 404
+        assert ajeno.delete("/api/history").status_code == 200
+    assert mia["id"] in [r["run_id"] for r in client.get("/api/history").json()]
+    assert client.get(f"/api/runs/{mia['id']}/image/gs").status_code == 200
+
+
+def test_borrar_el_historial_borra_tambien_las_fotos():
+    s = post_zoom().json()
+    assert client.delete("/api/history").status_code == 200
+    assert client.get(f"/api/runs/{s['id']}").status_code == 404
+    assert client.get(f"/api/runs/{s['id']}/image/gs").status_code == 404
+    assert get_storage().get(s["id"], "source") is None
+
+
+def test_una_base_anterior_recibe_la_columna_owner(tmp_path, monkeypatch):
+    url = "sqlite:///" + str(tmp_path / "vieja.db").replace("\\", "/")
+    vieja = MetaData()
+    Table("experiments", vieja, *[c._copy() for c in history.experiments.columns if c.name != "owner"])
+    create_engine(url).connect().close()
+    vieja.create_all(create_engine(url))
+    monkeypatch.setenv("DATABASE_URL", url)
+    history.reset_engine()
+    try:
+        assert history.list_owned("x" * 64) == []
+    finally:
+        monkeypatch.undo()
+        history.reset_engine()
