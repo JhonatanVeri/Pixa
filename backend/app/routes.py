@@ -5,8 +5,8 @@ from datetime import timedelta
 from pathlib import Path
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, RedirectResponse, Response
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Request, UploadFile
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 from .services import cleanup, history, limits, persistence, runs
@@ -38,16 +38,16 @@ def _run(run_id: str) -> runs.Run:
     try:
         return persistence.load_run(run_id)
     except KeyError as e:
-        raise HTTPException(404, str(e))
+        raise HTTPException(404, str(e)) from None
     except persistence.Expired as e:
-        raise HTTPException(410, str(e))
+        raise HTTPException(410, str(e)) from None
 
 
 def _guard(fn, *a, **k):
     try:
         return fn(*a, **k)
     except runs.ApiError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from None
 
 
 @router.get("/health")
@@ -112,10 +112,17 @@ def run_summary(run_id: str):
 
 @router.get("/runs/{run_id}/image/{name}")
 def run_image(run_id: str, name: str):
-    run = _run(run_id)
-    if name not in IMAGE_NAMES or name not in run.images:
+    data = None
+    if name in IMAGE_NAMES:
+        try:
+            data = persistence.load_image(run_id, name)
+        except KeyError as e:
+            raise HTTPException(404, str(e)) from None
+        except persistence.Expired as e:
+            raise HTTPException(410, str(e)) from None
+    if data is None:
         raise HTTPException(404, "Imagen no disponible para esta corrida")
-    return Response(run.images[name], media_type="image/png", headers={"Cache-Control": "max-age=3600"})
+    return Response(data, media_type="image/png", headers={"Cache-Control": "max-age=3600"})
 
 
 @router.get("/runs/{run_id}/iter/{k}")
@@ -126,10 +133,7 @@ def run_iter(run_id: str, k: int):
     row = history.get_row(run_id)          # tras un reinicio: servir desde el almacen
     if row is None or row["status"] != "active" or row["snaps_deleted"]:
         raise HTTPException(404, "La captura ya no esta disponible (se eliminan a las 2 h)")
-    st = get_storage()
-    if st.cloud:
-        return RedirectResponse(st.url(run_id, f"iter_{k}"), status_code=307)
-    data = st.get(run_id, f"iter_{k}")
+    data = get_storage().get(run_id, f"iter_{k}")
     if data is None:
         raise HTTPException(404, "No hay captura para esa iteracion")
     return Response(data, media_type="image/jpeg", headers={"Cache-Control": "max-age=3600"})
@@ -144,8 +148,11 @@ def pin(run_id: str, body: PinBody, owner: Optional[str] = Depends(owner_id)):
     row = history.get_row(run_id)
     if row is None or row["status"] != "active" or not owner or row["owner"] != owner:
         raise HTTPException(404, "Corrida no disponible")
-    if body.pinned and not row["pinned"] and history.count_pinned() >= cleanup.MAX_PINNED:
-        raise HTTPException(409, f"Ya hay {cleanup.MAX_PINNED} resultados fijados; desfija alguno primero")
+    if body.pinned and not row["pinned"]:
+        if history.count_pinned(owner) >= cleanup.MAX_PINNED_PER_OWNER:
+            raise HTTPException(409, f"Ya tienes {cleanup.MAX_PINNED_PER_OWNER} resultados fijados; desfija alguno primero")
+        if history.count_pinned() >= cleanup.MAX_PINNED:
+            raise HTTPException(409, "No quedan cupos para fijar en este momento")
     expires = history.pin_expiry(cleanup.PIN_DAYS) if body.pinned else history.now() + timedelta(hours=cleanup.TTL_HOURS)
     history.set_pinned(run_id, body.pinned, expires)
     return persistence.with_meta(row["summary"])
@@ -200,8 +207,9 @@ def scales(run_id: str, body: ScalesBody):
 
 
 @router.get("/history")
-def get_history(owner: Optional[str] = Depends(owner_id)):
-    return history.list_owned(owner)
+def get_history(limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0),
+                owner: Optional[str] = Depends(owner_id)):
+    return history.list_owned(owner, limit, offset)
 
 
 @router.delete("/history")

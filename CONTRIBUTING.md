@@ -55,7 +55,7 @@ Desde la raíz del repo:
 
 ```bash
 # Backend
-cd backend && python -m ruff check app tests --select E9,F && python -m pytest -q
+cd backend && python -m ruff check app tests && python -m pytest -q
 
 # Frontend
 cd ../frontend && npm run build

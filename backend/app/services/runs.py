@@ -93,14 +93,14 @@ def make_source(name: str, data: bytes, mode: str) -> Source:
     try:
         rgb = imaging.limit_side(imaging.decode(data))
     except ValueError as e:
-        raise ApiError(str(e))
+        raise ApiError(str(e)) from None
     if mode == "evaluar":
         rgb = crop_multiple(rgb, CROP)
         if min(rgb.shape[:2]) < CROP * 4:
             raise ApiError("La foto es demasiado pequena para evaluar (minimo 48 px por lado)")
     elif min(rgb.shape[:2]) < 2:
         raise ApiError("La foto es demasiado pequena")
-    return Source(name=name, rgb=rgb, mode=mode)
+    return Source(name=name[:200], rgb=rgb, mode=mode)  # la columna admite 255
 
 
 def validate(scale: int, eps_s: float, max_iter: int, vecinos: int, channel: str) -> None:
@@ -128,6 +128,27 @@ def _prepare(src: Source, scale: int, channel: str):
         if h * w * scale * scale > imaging.MAX_OUT_PIXELS:
             raise ApiError("La imagen ampliada superaria 1.5 millones de pixeles; usa una foto mas pequena o menos escala")
     return ref, np.ascontiguousarray(small)
+
+
+def derived_image(src: Source, scale: int, channel: str, name: str, gs_png: Optional[bytes]) -> Optional[bytes]:
+    """Una sola imagen de la corrida a partir de la fuente (y del resultado guardado), sin iterar."""
+    ref, small = _prepare(src, scale, channel)
+    if name == "small":
+        return imaging.encode(small)
+    if name == "mask":
+        return imaging.encode(build_grid(small, scale)[1] * 255)
+    if name in METHODS:
+        return imaging.encode(reference_zoom(small, scale, name))
+    if ref is None:
+        return None
+    if name == "original":
+        return imaging.encode(ref)
+    if name == "error_nearest":
+        return imaging.encode(error_map(ref, reference_zoom(small, scale, "nearest")))
+    if name == "error_gs" and gs_png is not None:
+        gs = imaging.decode(gs_png)
+        return imaging.encode(error_map(ref, gs if channel == "rgb" else gs[:, :, :1]))
+    return None
 
 
 def snapshot_ks(max_iter: int) -> set:

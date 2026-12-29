@@ -1,0 +1,9 @@
+line-length = 125
+
+[lint]
+select = ["E", "F", "W", "I", "B"]
+# FastAPI declara dependencias en los valores por defecto
+ignore = ["B008"]
+
+[lint.per-file-ignores]
+"tests/*" = ["E402"]  # las pruebas fijan el entorno antes de importar la app

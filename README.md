@@ -121,10 +121,10 @@ cd backend && pip install -r requirements.txt && uvicorn app.main:app --reload
 # Frontend (http://localhost:5173, proxy a /api)
 cd frontend && npm install && npm run dev
 # Pruebas
-cd backend && python -m pytest -q
+cd backend && pip install -r requirements-dev.txt && python -m pytest -q
 ```
 
-Sin `DATABASE_URL` ni `CLOUDINARY_URL` usa SQLite y disco local (`backend/data`). Ver `.env.example`.
+Sin `DATABASE_URL` ni `CLOUDINARY_URL` usa SQLite y disco local (`backend/data`). Ver `.env.example`; para usar un `backend/.env`, añade `--env-file .env` a `uvicorn`.
 
 ## Resultados y análisis
 

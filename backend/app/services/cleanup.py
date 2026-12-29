@@ -21,6 +21,7 @@ TTL_HOURS = float(os.environ.get("TTL_HOURS", 24))
 SNAP_TTL_HOURS = float(os.environ.get("SNAP_TTL_HOURS", 2))
 PIN_DAYS = int(os.environ.get("PIN_DAYS", 14))
 MAX_PINNED = int(os.environ.get("MAX_PINNED", 30))
+MAX_PINNED_PER_OWNER = int(os.environ.get("MAX_PINNED_PER_OWNER", 5))
 METRICS_DAYS = int(os.environ.get("METRICS_DAYS", 90))
 MAX_STORAGE_MB = float(os.environ.get("MAX_STORAGE_MB", 500))
 MAX_CAP_DELETES = 50   # por ejecucion: un calculo de uso erroneo no puede vaciar el almacen

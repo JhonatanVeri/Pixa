@@ -59,7 +59,7 @@ export const convergence = (id, tolerances) => post(`/api/runs/${id}/convergence
 export const scales = (id, list) => post(`/api/runs/${id}/scales`, { scales: list })
 export const pin = (id, pinned) => post(`/api/runs/${id}/pin`, { pinned })
 export const getSamples = () => request('/api/samples')
-export const getHistory = () => request('/api/history')
+export const getHistory = (limit, offset) => request(`/api/history?limit=${limit}&offset=${offset}`)
 export const clearHistory = () => request('/api/history', { method: 'DELETE' })
 
 export const imageUrl = (id, name) => `${BASE}/api/runs/${id}/image/${name}`

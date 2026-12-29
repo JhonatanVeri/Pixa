@@ -2,10 +2,21 @@ import { useEffect, useState } from 'react'
 import { clearHistory, downloadHistory, getHistory } from '../api.js'
 import { fmt } from '../format.js'
 
+const PAGE = 100
+
 export default function HistoryPanel({ refreshKey, query = '' }) {
   const [rows, setRows] = useState([])
   const [error, setError] = useState('')
-  const load = () => getHistory().then(setRows).catch((e) => setError(e.message))
+  const [more, setMore] = useState(false)
+  // offset 0 recarga la lista; mayor que 0 agrega la pagina siguiente
+  const load = (offset = 0) =>
+    getHistory(PAGE, offset)
+      .then((page) => {
+        setRows((prev) => (offset ? [...prev, ...page] : page))
+        setMore(page.length === PAGE)
+        setError('')
+      })
+      .catch((e) => setError(e.message))
   useEffect(() => { load() }, [refreshKey])
 
   const shown = query ? rows.filter((r) => r.image.toLowerCase().includes(query.toLowerCase())) : rows
@@ -14,7 +25,12 @@ export default function HistoryPanel({ refreshKey, query = '' }) {
 
   const clear = async () => {
     if (!window.confirm('¿Borrar todo el historial de experimentos?')) return
-    await clearHistory().catch((e) => setError(e.message))
+    try {
+      await clearHistory()
+    } catch (e) {
+      setError(e.message) // no se recarga: borraria el aviso
+      return
+    }
     load()
   }
 
@@ -38,6 +54,7 @@ export default function HistoryPanel({ refreshKey, query = '' }) {
           ))}</tbody>
         </table></div>
       )}
+      {more && <button className="btn ghost inline" style={{ marginTop: 12 }} onClick={() => load(rows.length)}>Ver más</button>}
     </div>
   )
 }

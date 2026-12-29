@@ -49,6 +49,7 @@ export default function App() {
   const [done, setDone] = useState('')
   const [runs, setRuns] = useState(0)
   const [query, setQuery] = useState('')
+  const [gone, setGone] = useState(null) // corrida cuyas imagenes ya no cargan
   const abort = useRef(null)
   const latest = useRef(() => {})
 
@@ -157,7 +158,13 @@ export default function App() {
                 <button key={id} id={`tab-${id}`} role="tab" aria-selected={tab === id} aria-controls="panel" tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)}>{label}</button>
               ))}
             </div>
-            <div className="card" role="tabpanel" id="panel" aria-labelledby={`tab-${tab}`}>
+            {gone === run.id && (
+              <div className="note warn" role="status">
+                Algunas imágenes ya no están disponibles: se borran solas al cabo de unas horas. Vuelve a ejecutar el experimento.
+              </div>
+            )}
+            <div className="card" role="tabpanel" id="panel" aria-labelledby={`tab-${tab}`}
+              onErrorCapture={(e) => e.target.tagName === 'IMG' && setGone(run.id)}>
               {tab === 'result' && <ResultPanel key={run.id} run={run} />}
               {tab === 'iter' && <IterationsPanel run={run} />}
               {tab === 'conv' && <ConvergencePanel run={run} />}
