@@ -63,7 +63,8 @@ def load_run(run_id: str) -> runs.Run:
         return runs.peek(run_id) or _rebuild(run_id)
 
 
-def _rebuild(run_id: str) -> runs.Run:
+def _stored(run_id: str) -> tuple:
+    """Metadatos y foto fuente guardados de una corrida activa."""
     row = history.get_row(run_id)
     if row is None:
         raise KeyError("Corrida no encontrada")
@@ -73,7 +74,24 @@ def _rebuild(run_id: str) -> runs.Run:
     if data is None:
         raise Expired("La foto fuente ya no está disponible")
     summ = row["summary"]
-    src = runs.Source(name=summ["name"], rgb=imaging.decode(data), mode=summ["mode"])
+    return summ, runs.Source(name=summ["name"], rgb=imaging.decode(data), mode=summ["mode"])
+
+
+def load_image(run_id: str, name: str) -> Optional[bytes]:
+    """Una imagen de la corrida: de memoria, o rehecha desde el almacen sin recalcular."""
+    run = runs.peek(run_id)
+    if run is not None:
+        return run.images.get(name)
+    summ, src = _stored(run_id)
+    gs = get_storage().get(run_id, "gs") if name in ("gs", "error_gs") else None
+    if name == "gs":
+        return gs
+    p = summ["params"]
+    return runs.derived_image(src, p["scale"], p["channel"], name, gs)
+
+
+def _rebuild(run_id: str) -> runs.Run:
+    summ, src = _stored(run_id)
     p = summ["params"]
     parent: Optional[runs.Run] = load_run(summ["parent_id"]) if summ.get("parent_id") else None
     return runs.execute(src, p["scale"], p["eps_s"], p["max_iter"], p["vecinos"], p["channel"],

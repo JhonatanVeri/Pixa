@@ -40,7 +40,7 @@ def sweep(u, B, vecinos):
             if B[i, j] == 1:
                 a = i - 1 if i > 0 else 0
                 b = i + 1 if i < M - 1 else M - 1
-                l = j - 1 if j > 0 else 0
+                l = j - 1 if j > 0 else 0  # noqa: E741
                 r = j + 1 if j < N - 1 else N - 1
                 s = u[a, j] + u[b, j] + u[i, l] + u[i, r]
                 if vecinos == 8:

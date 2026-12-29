@@ -11,9 +11,25 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
-from sqlalchemy import (Boolean, Column, DateTime, Float, Integer, MetaData, String, Table, Text,
-                        create_engine, delete, func, insert, inspect, select, text,
-                        update)
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    Text,
+    create_engine,
+    delete,
+    func,
+    insert,
+    inspect,
+    select,
+    text,
+    update,
+)
 
 DEFAULT_SQLITE = Path(__file__).resolve().parents[2] / "data" / "history.db"
 _engine = None
@@ -112,15 +128,14 @@ def _row_dict(row, columns) -> dict:
     return d
 
 
-def list_owned(owner: Optional[str]) -> list:
+def list_owned(owner: Optional[str], limit: Optional[int] = None, offset: int = 0) -> list:
     """Experimentos de un navegador; sin identificador no se devuelve nada."""
     if not owner:
         return []
     cols = [experiments.c[c] for c in PUBLIC_COLUMNS]
     with engine().connect() as con:
-        rows = con.execute(
-            select(*cols).where(experiments.c.owner == owner).order_by(experiments.c.id.desc())
-        ).fetchall()
+        query = select(*cols).where(experiments.c.owner == owner).order_by(experiments.c.id.desc())
+        rows = con.execute(query.limit(limit).offset(offset)).fetchall()
     return [_row_dict(r, PUBLIC_COLUMNS) for r in rows]
 
 
@@ -134,10 +149,13 @@ def get_row(run_id: str) -> Optional[dict]:
     return d
 
 
-def count_pinned() -> int:
+def count_pinned(owner: Optional[str] = None) -> int:
+    """Fijados activos: todos, o los de un navegador."""
+    where = [experiments.c.pinned.is_(True), experiments.c.status == "active"]
+    if owner:
+        where.append(experiments.c.owner == owner)
     with engine().connect() as con:
-        return con.execute(select(func.count()).select_from(experiments).where(
-            experiments.c.pinned.is_(True), experiments.c.status == "active")).scalar_one()
+        return con.execute(select(func.count()).select_from(experiments).where(*where)).scalar_one()
 
 
 def set_pinned(run_id: str, pinned: bool, expires_at: datetime) -> None:

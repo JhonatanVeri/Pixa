@@ -15,6 +15,9 @@ ENV = os.environ.get("ZOOMGS_ENV", "dev")
 PREFIX = f"zoomgs/{ENV}"
 
 
+CLOUD_TYPES = ("authenticated", "upload")  # "upload": lo subido antes, publico
+
+
 def ext_for(name: str) -> str:
     return "jpg" if name.startswith("iter_") else "png"
 
@@ -33,9 +36,6 @@ class LocalStorage:
         p = self._path(run_id, name)
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(data)
-
-    def url(self, run_id: str, name: str) -> Optional[str]:
-        return None  # sin URL publica: la API sirve los bytes
 
     def get(self, run_id: str, name: str) -> Optional[bytes]:
         p = self._path(run_id, name)
@@ -63,6 +63,7 @@ class CloudinaryStorage:
         import cloudinary  # noqa: F401  (lee CLOUDINARY_URL del entorno)
         import cloudinary.api
         import cloudinary.uploader
+        import cloudinary.utils
 
         self.cl = cloudinary
         self.uploader = cloudinary.uploader
@@ -73,39 +74,50 @@ class CloudinaryStorage:
 
     def put(self, run_id: str, name: str, data: bytes) -> None:
         self.uploader.upload(
-            data, public_id=self._pid(run_id, name), resource_type="image",
+            data, public_id=self._pid(run_id, name), resource_type="image", type="authenticated",
             overwrite=True, invalidate=True, tags=["zoomgs", ENV, f"run:{run_id}"],
         )
 
-    def url(self, run_id: str, name: str) -> Optional[str]:
-        cloud = self.cl.config().cloud_name
-        return f"https://res.cloudinary.com/{cloud}/image/upload/{self._pid(run_id, name)}.{ext_for(name)}"
+    def url(self, run_id: str, name: str, type: str = "authenticated") -> str:
+        """URL firmada. Solo la usa el servidor: al navegador nunca se le entrega."""
+        return self.cl.utils.cloudinary_url(
+            self._pid(run_id, name), type=type, sign_url=True, secure=True, format=ext_for(name),
+        )[0]
 
     def get(self, run_id: str, name: str) -> Optional[bytes]:
-        try:
-            with urllib.request.urlopen(self.url(run_id, name), timeout=20) as r:
-                return r.read()
-        except Exception:
-            return None
+        for type in CLOUD_TYPES:
+            try:
+                with urllib.request.urlopen(self.url(run_id, name, type), timeout=20) as r:
+                    return r.read()
+            except Exception:
+                continue
+        return None
+
+    def _delete(self, prefix: str) -> None:
+        for type in CLOUD_TYPES:
+            self.api.delete_resources_by_prefix(prefix, type=type, invalidate=True)
 
     def delete_run(self, run_id: str) -> None:
-        self.api.delete_resources_by_prefix(f"{PREFIX}/{run_id}/", invalidate=True)
+        self._delete(f"{PREFIX}/{run_id}/")
 
     def delete_snapshots(self, run_id: str) -> None:
-        self.api.delete_resources_by_prefix(f"{PREFIX}/{run_id}/iter_", invalidate=True)
+        self._delete(f"{PREFIX}/{run_id}/iter_")
 
     def sizes(self) -> Dict[str, int]:
         """Bytes que ocupa cada corrida, contando solo las carpetas de este proyecto y entorno."""
-        sizes, cursor = {}, None
-        while True:
-            res = self.api.resources(type="upload", prefix=PREFIX + "/", max_results=500, next_cursor=cursor)
-            for r in res.get("resources", []):
-                parts = r["public_id"].split("/")
-                if len(parts) >= 4:
-                    sizes[parts[2]] = sizes.get(parts[2], 0) + int(r.get("bytes", 0))
-            cursor = res.get("next_cursor")
-            if not cursor:
-                return sizes
+        sizes = {}
+        for type in CLOUD_TYPES:
+            cursor = None
+            while True:
+                res = self.api.resources(type=type, prefix=PREFIX + "/", max_results=500, next_cursor=cursor)
+                for r in res.get("resources", []):
+                    parts = r["public_id"].split("/")
+                    if len(parts) >= 4:
+                        sizes[parts[2]] = sizes.get(parts[2], 0) + int(r.get("bytes", 0))
+                cursor = res.get("next_cursor")
+                if not cursor:
+                    break
+        return sizes
 
     def list_run_ids(self) -> List[str]:
         return sorted(self.sizes())

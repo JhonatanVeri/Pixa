@@ -19,7 +19,7 @@ def decode(data: bytes) -> np.ndarray:
     except Image.DecompressionBombError:
         ancho, alto = MAX_IN_PIXELS + 1, 1
     except Exception:
-        raise ValueError("No se pudo leer la imagen (usa PNG o JPG)")
+        raise ValueError("No se pudo leer la imagen (usa PNG o JPG)") from None
     if ancho * alto > MAX_IN_PIXELS:
         raise ValueError(f"La imagen tiene demasiados pixeles (maximo {MAX_IN_PIXELS // 1_000_000} megapixeles)")
     arr = np.frombuffer(data, np.uint8)

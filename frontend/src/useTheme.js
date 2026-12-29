@@ -5,7 +5,13 @@ const media = () => window.matchMedia('(prefers-color-scheme: dark)')
 
 // pref: 'light' | 'dark' | 'system'. Resuelve a data-theme en <html> (el script de index.html evita el parpadeo).
 export default function useTheme() {
-  const [pref, setPref] = useState(() => localStorage.getItem(KEY) || 'system')
+  const [pref, setPref] = useState(() => {
+    try {
+      return localStorage.getItem(KEY) || 'system'
+    } catch {
+      return 'system' // almacenamiento bloqueado
+    }
+  })
 
   useEffect(() => {
     const apply = () => {
@@ -21,7 +27,11 @@ export default function useTheme() {
   }, [pref])
 
   const choose = (value) => {
-    localStorage.setItem(KEY, value)
+    try {
+      localStorage.setItem(KEY, value)
+    } catch {
+      /* sin almacenamiento, el tema dura lo que dure la pestaña */
+    }
     setPref(value)
   }
   return [pref, choose]
