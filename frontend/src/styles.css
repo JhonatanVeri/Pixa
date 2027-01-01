@@ -71,6 +71,8 @@ a { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation-duration: 2s !important; } }
 
 /* ---------- Estructura: menu lateral + contenido ---------- */
+/* Todo el menu sale de un solo numero: 1 abierto, 0 plegado. */
+@property --abre { syntax: '<number>'; inherits: true; initial-value: 1; }
 .app { display: grid; grid-template-columns: 208px minmax(0, 1fr); min-height: 100vh; }
 .side {
   position: sticky; top: 0; height: 100vh; margin: 0; padding: 14px; display: flex;
@@ -95,7 +97,28 @@ a { color: var(--accent); }
 .nav button:hover:not(:disabled) { background: rgba(255,255,255,.1); color: #fff; }
 .nav button[aria-current=page] { background: #12875a; color: #fff; font-weight: 600; box-shadow: 0 6px 18px rgba(18,135,90,.45); }
 .nav button:disabled { opacity: .45; cursor: not-allowed; }
-.nav svg { width: 18px; height: 18px; flex: 0 0 auto; }
+.nav svg, .plegar svg { width: 18px; height: 18px; flex: 0 0 auto; }
+/* Trazo a la par del asta de Inter (1,5 px en 500, 1,75 px en 600) y menos brillo que el texto. */
+.side svg * { vector-effect: non-scaling-stroke; }
+.nav svg, .plegar svg { opacity: calc(1 - var(--abre) * 0.4); transition: opacity 150ms; }
+.nav button:hover:not(:disabled) svg, .nav button[aria-current=page] svg, .plegar:hover svg { opacity: calc(1 - var(--abre) * 0.15); }
+.nav button[aria-current=page] svg { stroke-width: 1.75px; }
+.plegar { display: none; }
+@media (min-width: 901px) {
+  .app { grid-template-columns: calc(76px + var(--abre) * 132px) minmax(0, 1fr); transition: --abre 240ms ease; }
+  .app:has(.side[data-abierto='false']) { --abre: 0; }
+  .side-inner { padding-inline: calc(6px + var(--abre) * 8px); white-space: nowrap; }
+  .nav button, .plegar { padding-inline: calc(9px + var(--abre) * 5px); overflow: hidden; }
+  .side .texto { opacity: var(--abre); }
+  .brand > img { width: calc(40px + var(--abre) * 64px); }
+  .side-note { opacity: var(--abre); min-width: 150px; white-space: normal; }
+  .plegar {
+    display: flex; align-items: center; gap: 12px; margin-top: 14px; padding-block: 10px; border: 0; border-radius: 999px;
+    background: transparent; color: rgba(255,255,255,.86); font: inherit; font-size: .9rem; font-weight: 500; cursor: pointer;
+  }
+  .plegar:hover { background: rgba(255,255,255,.1); color: #fff; }
+  .plegar svg { rotate: calc((1 - var(--abre)) * 180deg); }
+}
 .side-note { margin-top: auto; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1); border-radius: 18px; padding: 12px; font-size: .76rem; position: relative; z-index: 1; margin-bottom: 70px; }
 .side-note b { display: block; font-size: .85rem; margin-bottom: 2px; }
 .side-note .bar { height: 4px; width: 100%; border-radius: 4px; background: rgba(255,255,255,.18); margin-top: 10px; overflow: hidden; }
